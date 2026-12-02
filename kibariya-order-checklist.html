@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
+  <!-- 文字コード、スマホの表示領域、ホーム画面に追加した際の名前・アイコンを設定する。 -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
@@ -15,7 +16,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" />
   <title>きばり屋</title>
+  <!-- 見た目の定義。画面の配置、各部品の色や大きさ、端末サイズごとの調整をまとめる。 -->
   <style>
+    /* 共通の配色・余白・横幅などをCSS変数として定義する。 */
     :root {
       color-scheme: light;
       --bg: #f4f5f7;
@@ -38,6 +41,7 @@
 
     * { box-sizing: border-box; }
 
+    /* ページ全体の背景とスクロール設定。引っ張り更新の抑制指定も行う。 */
     html {
       min-height: 100%;
       overflow-x: hidden;
@@ -68,6 +72,7 @@
       -webkit-tap-highlight-color: rgba(255, 255, 255, .18);
     }
 
+    /* スマホ向けのアプリ外枠と、下部ナビゲーション用の余白。 */
     .app {
       width: 100%;
       min-height: 100vh;
@@ -81,6 +86,7 @@
       overscroll-behavior-y: contain;
     }
 
+    /* ホーム表示中は、カードが収まる縦並びのレイアウトを使う。 */
     .app.home-mode {
       max-width: var(--home-shell-max);
       min-height: 100vh;
@@ -93,6 +99,7 @@
       box-shadow: 0 0 36px rgba(0,0,0,.18);
     }
 
+    /* 背景画像と暗い半透明レイヤーを重ね、文字を読みやすくする。 */
     .app.visual-bg-mode {
       isolation: isolate;
       background: #000;
@@ -121,6 +128,7 @@
         rgba(0,0,0,.5);
     }
 
+    /* ロゴ付きヘッダーを画面上部に固定し、端末の安全領域に合わせて余白を取る。 */
     .topbar {
       position: sticky;
       top: 0;
@@ -164,6 +172,7 @@
       display: block;
     }
 
+    /* ホームの画像カードを画面サイズに応じて配置する。 */
     .home-screen {
       position: relative;
       z-index: 1;
@@ -232,6 +241,7 @@
       outline: 0;
     }
 
+    /* 画像カードに文字の見やすさを補う影と、機能名ラベルを重ねる。 */
     .labeled-card::after {
       content: "";
       position: absolute;
@@ -271,6 +281,7 @@
       box-shadow: 0 18px 48px rgba(0,0,0,.4);
     }
 
+    /* 通常は各画面を隠し、activeクラスが付いた画面だけ表示する。 */
     .screen {
       display: none;
       padding: 14px 12px 22px;
@@ -297,6 +308,7 @@
       justify-content: center;
     }
 
+    /* 曜日の選択ボタンを横並びにし、選択中の曜日を強調する。 */
     .day-tabs {
       display: flex;
       gap: 8px;
@@ -324,6 +336,7 @@
       color: #fff;
     }
 
+    /* 発注欄やフォームに共通する、カード状の背景・枠・余白。 */
     .panel {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -363,6 +376,7 @@
       margin-top: 2px;
     }
 
+    /* 料理の選択欄と、人数目安・仕込み倍率の表示を整える。 */
     .menu-options {
       display: grid;
       grid-template-columns: 1fr;
@@ -426,6 +440,7 @@
       overflow-wrap: anywhere;
     }
 
+    /* 仕込み倍率を増減するプラス・マイナスボタンと現在値の配置。 */
     .menu-stepper {
       display: inline-grid;
       grid-template-columns: 30px 28px 30px;
@@ -493,6 +508,7 @@
       white-space: nowrap;
     }
 
+    /* 確認件数、一括解除、発注完了ボタンの並びを整える。 */
     .order-actions {
       display: flex;
       justify-content: space-between;
@@ -524,6 +540,7 @@
       line-height: 1.45;
     }
 
+    /* 保存・削除・補助操作などで使う共通ボタンの見た目。 */
     .reset-btn, .ghost-btn, .danger-btn, .primary-btn, .tiny-btn {
       border-radius: 8px;
       min-height: 40px;
@@ -558,6 +575,7 @@
       color: var(--ink);
     }
 
+    /* 2日分発注などの重要な注意と、通常の案内メッセージの見た目。 */
     .alert {
       display: flex;
       align-items: flex-start;
@@ -583,6 +601,7 @@
       line-height: 1.45;
     }
 
+    /* 担当先ごとの発注カードの見出し・アイコン・材料欄を整える。 */
     .accordion {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -648,6 +667,7 @@
       background: #fbfcfd;
     }
 
+    /* 卵の電話発注手順を案内する枠。 */
     .script {
       margin: 12px;
       padding: 12px;
@@ -659,6 +679,7 @@
       font-weight: 700;
     }
 
+    /* 材料名・数量・チェックボックスを1行に配置する。 */
     .item-row {
       display: grid;
       grid-template-columns: 30px minmax(0, 1fr);
@@ -695,6 +716,7 @@
       margin-top: 3px;
     }
 
+    /* 2日分、完了、材料情報などを示す小さなラベル。 */
     .badge-row {
       display: flex;
       gap: 6px;
@@ -727,6 +749,7 @@
       line-height: 1.6;
     }
 
+    /* 管理画面の見出しと、一覧を開閉するボタンの配置。 */
     .section-title {
       display: flex;
       align-items: center;
@@ -775,6 +798,7 @@
       text-shadow: 0 2px 12px rgba(0,0,0,.7);
     }
 
+    /* 入力フォームの余白と、テキスト欄・選択欄の共通スタイル。 */
     .form {
       padding: 12px;
     }
@@ -813,6 +837,7 @@
       box-shadow: 0 0 0 3px rgba(181,54,50,.12);
     }
 
+    /* 材料名・数量・削除・発注先の入力欄を1組として配置する。 */
     .ingredient-row {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 38px;
@@ -828,6 +853,14 @@
       font-weight: 800;
     }
 
+    /* kgで扱う材料には入力単位と数量の調整幅を明示する。 */
+    .ingredient-unit-note {
+      grid-column: 1 / -1;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    /* 管理フォーム内の数量を増減するボタンの見た目。 */
     .qty-stepper {
       display: grid;
       grid-template-columns: 38px minmax(0, 1fr) 38px;
@@ -901,6 +934,7 @@
       margin: 8px 0 0;
     }
 
+    /* 登録メニューのカードと、複数選択・詳細展開時の表示。 */
     .menu-card {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -990,6 +1024,7 @@
       display: flex;
     }
 
+    /* 初期登録の担当先と、追加会社の一覧表示。 */
     .rule-list {
       padding: 0 12px 12px;
     }
@@ -1015,6 +1050,7 @@
       font-weight: 800;
     }
 
+    /* 発注相談の入力欄と、回答の見出し・本文の表示。 */
     .agent-panel {
       padding: 12px;
     }
@@ -1070,6 +1106,7 @@
       overflow-wrap: anywhere;
     }
 
+    /* 画面下部に固定するナビゲーション。ホームでは非表示にする。 */
     .bottom-nav {
       position: fixed;
       left: 50%;
@@ -1119,6 +1156,7 @@
       line-height: 1.1;
     }
 
+    /* 操作結果を短時間表示する通知と、その表示切り替えアニメーション。 */
     .toast {
       position: fixed;
       left: 50%;
@@ -1143,6 +1181,7 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* 削除などの確認ダイアログと、背面を覆う半透明の背景。 */
     .confirm-modal {
       position: fixed;
       inset: 0;
@@ -1188,6 +1227,7 @@
       gap: 8px;
     }
 
+    /* 小さい画面でヘッダーとホームカードの余白・サイズを調整する。 */
     @media (max-width: 640px) {
       .topbar {
         padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 12px calc(14px + env(safe-area-inset-left));
@@ -1207,12 +1247,14 @@
       }
     }
 
+    /* アプリの横に余白が出る画面幅では、外側の背景色を切り替える。 */
     @media (min-width: 481px) {
       body {
         background: #eceff3;
       }
     }
 
+    /* マウス操作時に、ホームカードへ重ねたときの動きを付ける。 */
     @media (hover: hover) and (pointer: fine) {
       .home-card-button:hover {
         transform: translateY(-4px) scale(1.03);
@@ -1225,6 +1267,7 @@
       }
     }
 
+    /* タッチ端末では、カードの機能名を常に表示する。 */
     @media (hover: none) {
       .home-card-label {
         opacity: 1;
@@ -1232,6 +1275,7 @@
       }
     }
 
+    /* 端末側で動きを減らす設定の場合、アニメーションを抑える。 */
     @media (prefers-reduced-motion: reduce) {
       .home-card-button,
       .home-card-label,
@@ -1250,6 +1294,7 @@
       }
     }
 
+    /* 横向きのスマホ・タブレットでは、ホームカードを横並びにする。 */
     @media (orientation: landscape) and (max-width: 1024px) {
       .home-card-grid {
         flex-direction: row;
@@ -1263,6 +1308,7 @@
       }
     }
 
+    /* 画面の高さが小さい場合、カードの高さと間隔を詰める。 */
     @media (max-height: 640px) {
       .home-card-grid {
         gap: clamp(8px, 1.8vh, 14px);
@@ -1278,6 +1324,7 @@
       }
     }
 
+    /* 高さの限られた横画面では、ヘッダーとロゴを小さくする。 */
     @media (orientation: landscape) and (max-height: 600px) {
       .topbar {
         padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));
@@ -1295,6 +1342,7 @@
 
     }
 
+    /* さらに低い横画面では、カードを中央に横並びで配置する。 */
     @media (orientation: landscape) and (max-height: 500px) {
       .home-card-grid {
         flex-direction: row;
@@ -1310,6 +1358,7 @@
       }
     }
 
+    /* 広い画面でも、アプリ外側の背景色をそろえる。 */
     @media (min-width: 700px) {
       body {
         background: #eceff3;
@@ -1318,7 +1367,9 @@
   </style>
 </head>
 <body>
+  <!-- アプリ全体の外枠。JavaScriptで画面に応じた背景・レイアウトを切り替える。 -->
   <div class="app home-mode visual-bg-mode" id="appRoot">
+    <!-- ロゴ付きヘッダー。クリックやキーボード操作でホームへ戻る。 -->
     <header class="topbar" id="appHomeHeader" role="button" tabindex="0" aria-label="最初の画面に戻る">
       <div class="topbar-row">
         <div class="header-logo" aria-hidden="true">
@@ -1328,8 +1379,10 @@
     </header>
 
     <main>
+      <!-- ホーム画面。「発注」カードが発注画面の入口になる。 -->
       <section class="screen active home-screen" id="homeScreen">
         <div class="home-card-grid">
+          <!-- 「鳥発注」は見た目のみのボタンで、現在は遷移先が未実装。 -->
           <button class="home-card home-card-button labeled-card bird-card" type="button" aria-label="鳥発注">
             <img src="./assets/button-left.png" alt="鳥発注" width="1314" height="724" />
             <span class="home-card-label">鳥発注</span>
@@ -1338,6 +1391,7 @@
             <img src="./assets/button-right.png" alt="発注確認リスト" width="1128" height="694" />
             <span class="home-card-label">発注</span>
           </button>
+          <!-- 「料理」は見た目のみのボタンで、現在は遷移先が未実装。 -->
           <button class="home-card home-card-button labeled-card food-card" type="button" aria-label="料理">
             <img src="./assets/button-food.png" alt="料理" width="1048" height="706" />
             <span class="home-card-label">料理</span>
@@ -1345,6 +1399,7 @@
         </div>
       </section>
 
+      <!-- 発注画面。曜日・料理を選び、担当先別の材料と確認状況を表示する。 -->
       <section class="screen" id="orderScreen">
         <div class="day-tabs" id="dayTabs" aria-label="曜日選択"></div>
         <div id="orderAlerts"></div>
@@ -1359,6 +1414,7 @@
         </div>
       </section>
 
+      <!-- 管理画面。メニュー・材料・発注会社の編集と、共有データの入出力を行う。 -->
       <section class="screen" id="manageScreen">
         <div class="section-title">
           <h2 id="formTitle">新規メニュー追加</h2>
@@ -1390,6 +1446,7 @@
             <button class="tiny-btn" id="cancelMenuSelectBtn" type="button" hidden>解除</button>
           </div>
         </div>
+        <!-- 登録メニューの一覧はJavaScriptで作成し、必要なときに展開する。 -->
         <div class="collapsible-section" id="menuListPanel" hidden>
           <div id="menuList"></div>
         </div>
@@ -1399,6 +1456,7 @@
         </div>
         <div class="panel form">
           <div class="share-actions">
+            <!-- 共有用の文字列をコピーし、受け取った側は下の入力欄から取り込む。 -->
             <button class="primary-btn" id="copyShareDataBtn" type="button">共有データをコピー</button>
           </div>
           <p class="share-help">メニューや発注会社を共有したい時は、このデータをLINEなどで送ってください。受け取った側は下の欄へ貼り付けて取り込みます。</p>
@@ -1414,6 +1472,7 @@
           <button class="tiny-btn" id="newCompanyBtn" type="button">新規</button>
         </div>
         <div class="panel form">
+          <!-- 編集対象の会社IDを保持する。空なら新しい会社として保存する。 -->
           <input type="hidden" id="companyId" />
           <div class="field">
             <label for="companyName">発注会社名</label>
@@ -1433,6 +1492,7 @@
         </div>
       </section>
 
+      <!-- 発注相談画面。入力文をアプリ内のルールで判定し、登録データを使って回答する。 -->
       <section class="screen" id="agentScreen">
         <div class="section-title">
           <h2>発注相談</h2>
@@ -1441,7 +1501,7 @@
           <p class="agent-lead">発注業務について質問してください。このアプリ内の曜日・メニュー・発注会社ルールをもとに回答します。</p>
           <div class="field">
             <label for="agentPromptInput">質問内容</label>
-            <textarea id="agentPromptInput" placeholder="例：明日すきやきコース16名なら？&#10;例：今白ネギが5足しかないけど発注必要？&#10;例：卵が0個なら何kg？"></textarea>
+            <textarea id="agentPromptInput" placeholder="例：水炊き2台分の材料は？&#10;例：すき焼き15名なら何台？&#10;例：レンコンが0.5kgあるけど足りる？"></textarea>
           </div>
           <div class="form-actions">
             <button class="ghost-btn" id="resetAgentBtn" type="button">リセット</button>
@@ -1455,6 +1515,7 @@
       </section>
     </main>
 
+    <!-- 発注・相談・メニュー管理を切り替える固定ナビゲーション。 -->
     <nav class="bottom-nav" aria-label="画面切り替え">
       <button class="nav-btn active" id="toOrder" type="button">
         <span class="nav-icon">✓</span>
@@ -1470,6 +1531,7 @@
       </button>
     </nav>
   </div>
+  <!-- メニュー削除などの前に、確定・キャンセルを選ぶ共通ダイアログ。 -->
   <div class="confirm-modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
     <div class="confirm-card">
       <h2 class="confirm-title" id="confirmTitle">確認</h2>
@@ -1480,11 +1542,15 @@
       </div>
     </div>
   </div>
+  <!-- 保存完了などの短い通知を一時的に表示する領域。 -->
   <div class="toast" id="toast"></div>
 
+  <!-- 処理の定義。初期データ、保存、発注計算、画面描画、相談判定、操作と起動処理の順。 -->
   <script>
+    // 【基本設定】ブラウザのタブなどに表示するアプリ名。
     const APP_TITLE = "きばり屋";
 
+    // ブラウザに保存するデータのキー名。種類ごとに分けて読み書きする。
     const STORAGE_KEYS = {
       menus: "kibariya.menus.v1",
       rules: "kibariya.rules.v1",
@@ -1495,11 +1561,15 @@
       orderSettings: "kibariya.orderSettings.v1",
       companies: "kibariya.companies.v1",
       activeScreen: "kibariya.activeScreen.v1",
-      silkenTofuMigrated: "kibariya.silkenTofuMigrated.v1"
+      silkenTofuMigrated: "kibariya.silkenTofuMigrated.v1",
+      stoveTofuMigrated: "kibariya.stoveTofuMigrated.v1",
+      kgMaterialsMigrated: "kibariya.kgMaterialsMigrated.v1"
     };
 
+    // 保存された画面名が有効か確認するための一覧。
     const VALID_SCREENS = ["home", "order", "agent", "manage"];
 
+    // 担当先ごとのID、表示名、並び順、アイコンと色の設定。
     const ASSIGNEES = [
       { id: "buy", label: "当日の買い出し", order: 1, icon: "買", cls: "buy" },
       { id: "manager", label: "りくさん（店長）に連絡", order: 2, icon: "連", cls: "manager" },
@@ -1512,23 +1582,27 @@
       { id: "unknown", label: "未分類確認", order: 99, icon: "?", cls: "unknown" }
     ];
 
+    // 初期登録の担当先を、IDをキーにして参照するための対応表。
     const ASSIGNEE_BY_ID = Object.fromEntries(ASSIGNEES.map(a => [a.id, a]));
+    // 曜日ごとに発注可否を判定する、初期登録業者のID。
     const BASE_VENDOR_IDS = ["muraoka","nabata","nishihara","rikaman","ogawa","egg"];
 
+    // 初回利用時に使う、材料名と発注先の対応ルール。
     const DEFAULT_RULES = [
-      ...["キャベツ","えのき","春菊","白菜","白ネギ","舞茸","サニーレタス","水菜","赤パプ","黄パプ","緑かいわれ","桜かいわれ","茗荷","細ネギ","長ネギ","きゅうり","長芋","絹豆腐"].map(material => ({ id: uid(), material, assignee: "muraoka" })),
+      ...["キャベツ","えのき","春菊","白菜","白ネギ","舞茸","サニーレタス","水菜","赤パプ","黄パプ","緑かいわれ","桜かいわれ","茗荷","細ネギ","長ネギ","きゅうり","長芋","絹豆腐","万願寺とうがらし","レンコン"].map(material => ({ id: uid(), material, assignee: "muraoka" })),
       ...["豆腐","クリームチーズ","豆乳","やくみみそ","上新粉","小麦粉"].map(material => ({ id: uid(), material, assignee: "nabata" })),
       ...["うんぜんはむ","えび","ポテト"].map(material => ({ id: uid(), material, assignee: "nishihara" })),
       ...["コーラ","ジンジャエール","レモンサワー","ビールの生樽"].map(material => ({ id: uid(), material, assignee: "rikaman" })),
       ...["日本酒","果実酒","地酒"].map(material => ({ id: uid(), material, assignee: "ogawa" })),
       { id: uid(), material: "卵", assignee: "egg" },
-      ...["しらたき","油揚げ","糸蒟蒻"].map(material => ({ id: uid(), material, assignee: "buy" })),
+      ...["しらたき","油揚げ","糸蒟蒻","焼き豆腐"].map(material => ({ id: uid(), material, assignee: "buy" })),
       { id: uid(), material: "しいたけ", assignee: "muraoka" }
     ];
 
+    // 初回利用時に登録する料理・仕込みと、その材料・数量。
     const DEFAULT_MENUS = [
       menu("水炊き", [["キャベツ","1/4玉"],["えのき","1/2袋"],["春菊","1"],["絹豆腐","1丁"],["舞茸","1"],["しらたき","1個"],["油揚げ","1枚"]]),
-      menu("すき焼き", [["白菜",""],["白ネギ",""],["舞茸",""],["春菊",""],["糸蒟蒻",""],["絹豆腐",""]]),
+      menu("すき焼き", [["白菜",""],["白ネギ",""],["舞茸",""],["春菊",""],["糸蒟蒻",""],["焼き豆腐",""]]),
       menu("リーフ（サラダ）", [["サニーレタス","1"],["水菜","1"],["赤パプ","1"],["黄パプ","1"]]),
       menu("やくみ（薬味）", [["緑かいわれ","3"],["桜かいわれ","2"],["茗荷","3"]]),
       menu("ねぎま", [["白ネギ","1足で7本"],["長ネギ","10足合わせ"]]),
@@ -1542,6 +1616,16 @@
       menu("手羽唐", [["上新粉","在庫確認"],["小麦粉","在庫確認"]])
     ];
 
+    // 鍋料理は登録量をコンロ1台分として扱う。人数の目安は確認できた料理だけに設定する。
+    const STOVE_COURSES = {
+      "水炊き": { guestsPerStove: null },
+      "すき焼き": { guestsPerStove: 5 }
+    };
+
+    // 個数へ換算せずkgで計算する材料。必要量は利用者が登録する。
+    const KG_MATERIALS = ["万願寺とうがらし", "レンコン"];
+
+    // 日曜から土曜までの発注先と、2日分必要な業者の一覧。
     const DAYS = [
       { label: "日", full: "日曜日", vendors: ["rikaman","muraoka","nabata","nishihara","egg"], twoDay: ["rikaman"] },
       { label: "月", full: "月曜日", vendors: ["muraoka","nabata","nishihara","egg"], twoDay: ["muraoka"] },
@@ -1552,6 +1636,7 @@
       { label: "土", full: "土曜日", vendors: [], twoDay: [] }
     ];
 
+    // 相談文の表記違いを拾うための、料理名・材料名の別名辞書。
     const NAME_ALIASES = {
       "水炊き": ["水たき", "みずたき", "ミズタキ"],
       "すき焼き": ["すきやき", "スキヤキ", "すき焼", "すき焼きコース"],
@@ -1562,6 +1647,9 @@
       "しいたけ": ["椎茸", "シイタケ"],
       "豆腐": ["とうふ", "トウフ"],
       "絹豆腐": ["絹とうふ", "絹ごし豆腐", "絹ごしとうふ", "きぬどうふ", "きぬとうふ"],
+      "焼き豆腐": ["焼豆腐", "焼きとうふ", "やきどうふ", "やきとうふ"],
+      "万願寺とうがらし": ["万願寺唐辛子", "万願寺唐がらし", "万願寺", "まんがんじとうがらし"],
+      "レンコン": ["れんこん", "蓮根"],
       "卵": ["玉子", "たまご", "タマゴ"],
       "糸蒟蒻": ["糸こんにゃく", "糸こん", "イトコン"],
       "しらたき": ["白滝", "シラタキ"],
@@ -1582,6 +1670,7 @@
       "ポテト": ["ぽてと"]
     };
 
+    // 【アプリの状態】保存データを読み込み、選択日・画面・管理欄の開閉状態を持つ。
     const state = {
       activeScreen: savedActiveScreen(),
       selectedDate: localDateIso(new Date()),
@@ -1602,10 +1691,12 @@
       selectedManageMenus: []
     };
 
+    // 時刻と乱数を組み合わせ、メニューや材料を識別するIDを作る。
     function uid() {
       return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     }
 
+    // 料理名と材料・数量の組から、ID付きのメニューデータを作る。
     function menu(name, pairs) {
       return {
         id: uid(),
@@ -1614,6 +1705,7 @@
       };
     }
 
+    // LocalStorageのJSONを読み込み、未保存・読み込み失敗時は初期値を返す。
     function readJson(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -1623,15 +1715,18 @@
       }
     }
 
+    // 前回の画面を復元し、保存値が不正ならホーム画面を選ぶ。
     function savedActiveScreen() {
       const screen = localStorage.getItem(STORAGE_KEYS.activeScreen);
       return VALID_SCREENS.includes(screen) ? screen : "home";
     }
 
+    // データをJSON文字列にしてLocalStorageへ保存する。
     function save(key, value) {
       localStorage.setItem(key, JSON.stringify(value));
     }
 
+    // 初期登録の担当先と、利用者が追加した発注会社をまとめる。
     function allAssignees() {
       const custom = state.companies.map((company, index) => ({
         id: company.id,
@@ -1644,14 +1739,17 @@
       return [...ASSIGNEES, ...custom];
     }
 
+    // IDから担当先を探し、見つからなければ「未分類確認」を返す。
     function assigneeById(id) {
       return allAssignees().find(item => item.id === id) || ASSIGNEE_BY_ID.unknown;
     }
 
+    // 追加登録した発注会社のID一覧を返す（現在は未使用）。
     function customVendorIds() {
       return state.companies.map(company => company.id);
     }
 
+    // 端末の現地時間を使い、日付をYYYY-MM-DD形式に整える。
     function localDateIso(date) {
       const y = date.getFullYear();
       const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -1659,21 +1757,25 @@
       return `${y}-${m}-${d}`;
     }
 
+    // YYYY-MM-DD形式の文字列を、現地時間の日付オブジェクトに戻す。
     function dateFromIso(iso) {
       const [year, month, day] = String(iso).split("-").map(Number);
       return new Date(year, month - 1, day);
     }
 
+    // 日付文字列から曜日番号を返す（日曜が0、土曜が6）。
     function weekdayFromIso(iso) {
       return dateFromIso(iso).getDay();
     }
 
+    // 選択日と、それに対応する曜日をまとめて更新する。
     function setSelectedDate(iso) {
       if (!iso) return;
       state.selectedDate = iso;
       state.selectedDay = weekdayFromIso(iso);
     }
 
+    // 選択日と同じ週にある、指定曜日の日付を求める。
     function dateForWeekday(targetDay) {
       const base = dateFromIso(state.selectedDate);
       const diff = targetDay - base.getDay();
@@ -1681,6 +1783,7 @@
       return localDateIso(base);
     }
 
+    // 全角・半角、空白、大文字・小文字の違いをそろえて比較しやすくする。
     function normalize(text) {
       return String(text || "")
         .normalize("NFKC")
@@ -1689,15 +1792,51 @@
         .toLowerCase();
     }
 
+    // 正式名称と、ひらがな表記などの別名を一覧にする。
     function nameCandidates(name) {
       return [name, ...(NAME_ALIASES[name] || [])].filter(Boolean);
     }
 
+    // 質問文に正式名称または登録済みの別名が含まれるか調べる。
     function textIncludesName(text, name) {
       const t = normalize(text);
       return nameCandidates(name).some(candidate => t.includes(normalize(candidate)));
     }
 
+    // kg材料の正式名を取得する。別名でも同じ単位・業者ルールを使えるようにする。
+    function kgMaterialName(name) {
+      return KG_MATERIALS.find(material => nameCandidates(material).some(candidate => normalize(candidate) === normalize(name))) || "";
+    }
+
+    // kg・gをkgの数値にそろえる。個数や単位不明の旧データは換算しない。
+    function parseKgQuantity(qty, { allowBare = false } = {}) {
+      const match = normalize(qty).match(/^(\d+(?:\.\d+)?)(kg|g|キログラム|キロ|グラム)?$/);
+      if (!match || (!match[2] && !allowBare)) return null;
+      const value = Number(match[1]);
+      if (!Number.isFinite(value)) return null;
+      return ["g", "グラム"].includes(match[2]) ? value / 1000 : value;
+    }
+
+    // 重量をkg付きで表示する。小さい重量を通常数量の丸めで0にしないようにする。
+    function formatKgQuantity(value) {
+      return `${Number(value.toFixed(6))}kg`;
+    }
+
+    // 材料の表示・計算を共通化し、kg材料の単位不明データは数量確認として扱う。
+    function ingredientQuantity(ingredient, multiplier = 1) {
+      if (kgMaterialName(ingredient.name)) {
+        const kg = parseKgQuantity(ingredient.qty);
+        return kg === null ? "kg数量を確認" : formatKgQuantity(kg * multiplier);
+      }
+      return scaleQuantity(String(ingredient.qty || "").trim(), multiplier);
+    }
+
+    // 鍋料理の台数設定を取り出す。通常メニューの倍率計算には影響させない。
+    function stoveCourseForMenu(menuItem) {
+      return STOVE_COURSES[courseNameFromText(menuItem.name)] || null;
+    }
+
+    // 入力文字をHTMLとして解釈させず、文字として安全に表示する。
     function escapeHtml(value) {
       return String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;",
@@ -1708,8 +1847,9 @@
       })[char]);
     }
 
+    // 材料名の完全一致を優先し、次に長い材料名から部分一致で発注先を探す。
     function ruleForIngredient(name) {
-      const n = normalize(name);
+      const n = normalize(kgMaterialName(name) || name);
       const exact = state.rules.find(rule => normalize(rule.material) === n);
       if (exact) return exact.assignee;
       const partial = [...state.rules]
@@ -1719,14 +1859,17 @@
       return partial ? partial.assignee : "unknown";
     }
 
+    // 日付と材料IDを組み合わせ、チェック状態の保存キーを作る。
     function checkKey(date, itemId) {
       return `date:${date}|${itemId}`;
     }
 
+    // 指定日の材料がチェック済みか確認する。
     function isChecked(date, itemId) {
       return Boolean(state.checks[checkKey(date, itemId)]);
     }
 
+    // 指定日の材料のチェック状態を変更して保存する。
     function setChecked(date, itemId, checked) {
       const key = checkKey(date, itemId);
       if (checked) state.checks[key] = true;
@@ -1734,22 +1877,26 @@
       save(STORAGE_KEYS.checks, state.checks);
     }
 
+    // 指定日に選択されたメニューから、現在も存在するIDだけを返す。
     function selectedMenuIds(date = state.selectedDate) {
       const validIds = new Set(state.menus.map(item => item.id));
       return (state.selectedMenus[date] || []).filter(id => validIds.has(id));
     }
 
+    // 重複と削除済みIDを除き、日付別のメニュー選択を保存する。
     function saveSelectedMenuIds(date, ids) {
       state.selectedMenus[date] = [...new Set(ids)].filter(id => state.menus.some(item => item.id === id));
       save(STORAGE_KEYS.selectedMenus, state.selectedMenus);
     }
 
+    // チェック操作に合わせ、当日のメニュー選択を追加・解除する。
     function toggleMenuSelection(menuId, checked) {
       const current = selectedMenuIds();
       const next = checked ? [...current, menuId] : current.filter(id => id !== menuId);
       saveSelectedMenuIds(state.selectedDate, next);
     }
 
+    // 削除したメニューを、すべての日付の選択記録から取り除く。
     function removeMenuFromSelections(menuId) {
       Object.keys(state.selectedMenus).forEach(day => {
         state.selectedMenus[day] = (state.selectedMenus[day] || []).filter(id => id !== menuId);
@@ -1757,6 +1904,7 @@
       save(STORAGE_KEYS.selectedMenus, state.selectedMenus);
     }
 
+    // 日付別の予約人数・在庫設定を、初期値付きで取り出す。
     function orderSettings(date = state.selectedDate) {
       const current = state.orderSettings[date] || {};
       return {
@@ -1766,41 +1914,50 @@
       };
     }
 
+    // 指定日の予約人数・在庫設定を既存値に追加・上書きして保存する。
     function saveOrderSettings(date, next) {
       state.orderSettings[date] = { ...orderSettings(date), ...next };
       save(STORAGE_KEYS.orderSettings, state.orderSettings);
     }
 
+    // 料理名の表記をそろえ、指定名を含むメニューを探す。
     function menuByName(name) {
       return state.menus.find(menuItem => normalize(menuItem.name).includes(normalize(name)));
     }
 
+    // 指定日のメニュー倍率一覧を取り出し、未作成なら空の一覧を用意する。
     function multiplierMap(date = state.selectedDate) {
       if (!state.menuMultipliers[date]) state.menuMultipliers[date] = {};
       return state.menuMultipliers[date];
     }
 
+    // メニューの倍率を取得する（未設定時と最小値は1倍）。
     function menuMultiplier(menuId, date = state.selectedDate) {
       return Math.max(1, Number(multiplierMap(date)[menuId] || 1));
     }
 
+    // メニューの倍率を1以上にして日付別に保存する。
     function saveMenuMultiplier(menuId, value, date = state.selectedDate) {
       multiplierMap(date)[menuId] = Math.max(1, Number(value || 1));
       save(STORAGE_KEYS.menuMultipliers, state.menuMultipliers);
     }
 
+    // 発注計算に使う選択メニューIDを返す（現在は保存済み選択をそのまま使う）。
     function effectiveSelectedMenuIds(date = state.selectedDate) {
       return selectedMenuIds(date);
     }
 
+    // 発注計算に使う、選択日のメニュー倍率を返す。
     function effectiveMenuMultiplier(menuItem) {
       return menuMultiplier(menuItem.id);
     }
 
+    // 計算結果を小数第2位までに丸め、整数の不要な小数点を省く。
     function formatScaledNumber(value) {
       return Number.isInteger(value) ? String(value) : String(Math.round(value * 100) / 100);
     }
 
+    // 分数や「6個入りを5」などの数量表記を、仕込み倍率に合わせて増減する。
     function scaleQuantity(qty, multiplier) {
       if (!qty || multiplier === 1) return qty;
       const text = String(qty);
@@ -1814,6 +1971,7 @@
       return text.replace(/(\d+(?:\.\d+)?)/g, (match, number) => formatScaledNumber(Number(number) * multiplier));
     }
 
+    // 発注できない日に、村岡の材料や名畑の一部材料を買い出しへ回すか判定する。
     function shouldMoveToBuyWhenVendorUnavailable(assignee, ingredient, menuItem, day) {
       if (!BASE_VENDOR_IDS.includes(assignee) || day.vendors.includes(assignee)) return false;
 
@@ -1827,16 +1985,19 @@
       return waterTofu || flourCheck;
     }
 
+    // 選択メニューの材料を倍率・営業曜日に応じて振り分け、担当先ごとにまとめる。
     function visibleGroups() {
       const day = DAYS[state.selectedDay];
       const groups = new Map();
       const selected = new Set(effectiveSelectedMenuIds());
 
+      // 担当先の材料リストを取得し、まだなければ空のリストを作る。
       function ensureGroup(assignee) {
         if (!groups.has(assignee)) groups.set(assignee, []);
         return groups.get(assignee);
       }
 
+      // 選択された料理だけを対象に、材料の発注先と倍率を決める。
       state.menus.forEach(menuItem => {
         if (!selected.has(menuItem.id)) return;
         const multiplier = effectiveMenuMultiplier(menuItem);
@@ -1849,12 +2010,13 @@
           if (isVendor && !day.vendors.includes(assignee) && !fallbackToBuy) return;
           ensureGroup(displayAssignee).push({
             name: ingredient.name.trim(),
-            qty: scaleQuantity(ingredient.qty.trim(), multiplier),
-            source: `${multiplier > 1 ? `${menuItem.name} x${multiplier}` : menuItem.name}${fallbackToBuy ? `（${assigneeById(assignee).label}発注不可）` : ""}`
+            qty: ingredientQuantity(ingredient, multiplier),
+            source: `${stoveCourseForMenu(menuItem) ? `${menuItem.name} ${multiplier}台分` : multiplier > 1 ? `${menuItem.name} x${multiplier}` : menuItem.name}${fallbackToBuy ? `（${assigneeById(assignee).label}発注不可）` : ""}`
           });
         });
       });
 
+      // 同じ担当先の同名材料をまとめ、料理ごとの数量・用途を残す。
       const result = [...groups.entries()].map(([assignee, rawItems]) => {
         const map = new Map();
         rawItems.forEach(item => {
@@ -1875,6 +2037,7 @@
       return result.sort((a, b) => a.meta.order - b.meta.order);
     }
 
+    // 同じ材料を使う料理名と数量を、表示用の説明文にまとめる。
     function itemSummary(item) {
       return item.entries.map(entry => {
         const qty = entry.qty ? ` ${entry.qty}` : "";
@@ -1882,6 +2045,7 @@
       }).join(" / ");
     }
 
+    // 材料編集フォームの発注先選択肢をHTMLで作る。
     function assigneeOptions(selectedAssignee = "") {
       return `<option value="">発注会社を選択</option>` + allAssignees()
         .filter(item => item.id !== "unknown")
@@ -1889,6 +2053,7 @@
         .join("") + `<option value="__new_company__">新しい会社を追加</option>`;
     }
 
+    // 材料の発注先ルールを更新し、未登録なら追加する。
     function upsertMaterialRule(material, assignee) {
       if (!material || !assignee) return;
       const exact = state.rules.find(rule => normalize(rule.material) === normalize(material));
@@ -1896,6 +2061,7 @@
       else state.rules.unshift({ id: uid(), material, assignee });
     }
 
+    // 共有対象のメニュー・発注先ルール・追加会社をまとめる（日別チェックは含めない）。
     function sharedPayload() {
       return {
         version: 1,
@@ -1905,6 +2071,7 @@
       };
     }
 
+    // 日本語を含む共有データを、URLに載せられるBase64形式へ変換する。
     function encodeSharePayload(payload) {
       const json = JSON.stringify(payload);
       const bytes = new TextEncoder().encode(json);
@@ -1913,6 +2080,7 @@
       return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
     }
 
+    // 共有用のBase64文字列を復号し、元のJSONデータに戻す。
     function decodeSharePayload(encoded) {
       const normalized = encoded.replace(/-/g, "+").replace(/_/g, "/");
       const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
@@ -1921,10 +2089,12 @@
       return JSON.parse(new TextDecoder().decode(bytes));
     }
 
+    // アプリの共有形式を示すKIBARIYA1.を付けた文字列を作る。
     function sharedDataText() {
       return `KIBARIYA1.${encodeSharePayload(sharedPayload())}`;
     }
 
+    // 貼り付けた共有URL・共有文字列・JSONを判別してデータを読み取る。
     function payloadFromSharedText(text) {
       const value = String(text || "").trim();
       if (!value) return null;
@@ -1951,6 +2121,7 @@
       return decodeSharePayload(value);
     }
 
+    // 共有マスターで現在のデータを置き換え、日別の選択・倍率・設定を初期化する。
     function applySharedPayload(payload) {
       if (!payload || !Array.isArray(payload.menus) || !Array.isArray(payload.rules)) {
         throw new Error("invalid shared payload");
@@ -1969,6 +2140,7 @@
       save(STORAGE_KEYS.orderSettings, state.orderSettings);
     }
 
+    // URLの共有データを取り込み、成功・失敗・データなしを返す。
     function applySharedDataFromUrl() {
       const queryData = new URLSearchParams(location.search).get("k");
       const sharedText = queryData ? `KIBARIYA1.${queryData}` : location.hash;
@@ -1981,11 +2153,13 @@
       }
     }
 
+    // 現在のメニューデータを付けた共有URLを作る（現在は未使用）。
     function shareUrl() {
       const base = location.href.split("#")[0].split("?")[0];
       return `${base}?k=${encodeSharePayload(sharedPayload())}`;
     }
 
+    // 文字列をクリップボードへコピーし、非対応環境では従来の方法を使う。
     function copyText(text) {
       if (navigator.clipboard?.writeText) {
         return navigator.clipboard.writeText(text);
@@ -2002,6 +2176,7 @@
       return Promise.resolve();
     }
 
+    // 旧データを補正し、豆腐の変更とkg材料の業者設定を既存利用者にも反映する。
     function migrateStoredData({ imported = false } = {}) {
       const shiitake = state.rules.find(rule => normalize(rule.material) === normalize("しいたけ"));
       if (shiitake) shiitake.assignee = "muraoka";
@@ -2023,6 +2198,7 @@
         state.menus.push(menu("手羽唐", [["上新粉","在庫確認"],["小麦粉","在庫確認"]]));
         save(STORAGE_KEYS.menus, state.menus);
       }
+      // 絹豆腐への移行は初回または旧共有データの取り込み時に行い、以後の編集を保持する。
       const hasSilkenTofuRule = state.rules.some(rule => normalize(rule.material) === normalize("絹豆腐"));
       // Apply once to existing data; also accept older shared data after updating.
       if (!readJson(STORAGE_KEYS.silkenTofuMigrated, false) || (imported && !hasSilkenTofuRule)) {
@@ -2039,9 +2215,36 @@
         save(STORAGE_KEYS.rules, state.rules);
         save(STORAGE_KEYS.silkenTofuMigrated, true);
       }
+
+      // すき焼きだけ焼き豆腐へ移行する。数量・ID・日別の選択台数は保持する。
+      const sukiyakiMenus = state.menus.filter(menuItem => courseNameFromText(menuItem.name) === "すき焼き");
+      const oldTofuNames = [...nameCandidates("豆腐"), ...nameCandidates("絹豆腐")].map(normalize);
+      const hasOldSukiyakiTofu = sukiyakiMenus.some(menuItem => menuItem.ingredients.some(ingredient => oldTofuNames.includes(normalize(ingredient.name))));
+      const hasGrilledTofuRule = state.rules.some(rule => normalize(rule.material) === normalize("焼き豆腐"));
+      if (!readJson(STORAGE_KEYS.stoveTofuMigrated, false) || (imported && (hasOldSukiyakiTofu || !hasGrilledTofuRule))) {
+        sukiyakiMenus.forEach(menuItem => menuItem.ingredients.forEach(ingredient => {
+          if (oldTofuNames.includes(normalize(ingredient.name))) ingredient.name = "焼き豆腐";
+        }));
+        upsertMaterialRule("焼き豆腐", "buy");
+        save(STORAGE_KEYS.menus, state.menus);
+        save(STORAGE_KEYS.rules, state.rules);
+        save(STORAGE_KEYS.stoveTofuMigrated, true);
+      }
+
+      // 旧ルール・別名も村岡へそろえる。個数からkgへの不明な換算は行わない。
+      const hasKgRules = KG_MATERIALS.every(material => state.rules.some(rule => normalize(rule.material) === normalize(material)));
+      if (!readJson(STORAGE_KEYS.kgMaterialsMigrated, false) || (imported && !hasKgRules)) {
+        state.rules.forEach(rule => {
+          if (kgMaterialName(rule.material)) rule.assignee = "muraoka";
+        });
+        KG_MATERIALS.forEach(material => upsertMaterialRule(material, "muraoka"));
+        save(STORAGE_KEYS.rules, state.rules);
+        save(STORAGE_KEYS.kgMaterialsMigrated, true);
+      }
       save(STORAGE_KEYS.rules, state.rules);
     }
 
+    // アプリ名と、現在の画面に合わせた背景・外枠の見た目を反映する。
     function renderAppShell() {
       document.title = APP_TITLE;
       document.querySelectorAll("[data-app-title]").forEach((el) => {
@@ -2052,6 +2255,7 @@
       appRoot?.classList.toggle("visual-bg-mode", ["home", "order", "agent", "manage"].includes(state.activeScreen));
     }
 
+    // 現在の画面だけにactiveクラスを付け、表示対象を切り替える。
     function applyScreenVisibility() {
       document.getElementById("homeScreen").classList.toggle("active", state.activeScreen === "home");
       document.getElementById("orderScreen").classList.toggle("active", state.activeScreen === "order");
@@ -2059,6 +2263,7 @@
       document.getElementById("agentScreen").classList.toggle("active", state.activeScreen === "agent");
     }
 
+    // 保存状態を基に、各画面の表示内容とナビゲーションをまとめて更新する。
     function render() {
       applyScreenVisibility();
       renderAppShell();
@@ -2069,6 +2274,7 @@
       renderNav();
     }
 
+    // 曜日ボタンを描画し、押された曜日に日付と発注表示を切り替える。
     function renderTabs() {
       const box = document.getElementById("dayTabs");
       box.innerHTML = DAYS.map((day, index) => `
@@ -2083,6 +2289,7 @@
       });
     }
 
+    // 鍋料理は台数、その他は仕込み倍率を表示する。人数と台数の取り違えを防ぐ。
     function renderMenuSelection() {
       const box = document.getElementById("menuSelection");
       const selected = selectedMenuIds();
@@ -2114,21 +2321,22 @@
               const checked = selected.includes(menuItem.id);
               const multiplier = menuMultiplier(menuItem.id);
               const autoSelected = !checked && effectiveSelected.includes(menuItem.id);
-              const servesFourBase = ["水炊き", "すき焼き"].some(name => normalize(menuItem.name).includes(normalize(name)));
-              const servingNote = servesFourBase
-                ? `<span class="serving-note">現在${multiplier * 4}人分</span>`
+              const stoveCourse = stoveCourseForMenu(menuItem);
+              const servingNote = stoveCourse
+                ? `<span class="serving-note">現在${multiplier}台分</span>`
                 : "";
               return `
                 <label class="menu-option ${checked || autoSelected ? "selected" : ""}">
                   <input type="checkbox" class="menu-select" data-menu="${menuItem.id}" ${checked || autoSelected ? "checked" : ""} ${autoSelected ? "disabled" : ""} />
                   <span class="menu-option-text">
                     <span class="menu-option-name">${escapeHtml(menuItem.name)}${servingNote}</span>
+                    ${stoveCourse ? `<span class="menu-option-detail">コンロ1台分が基準${stoveCourse.guestsPerStove ? `／1台あたり約${stoveCourse.guestsPerStove}人分まで` : ""}</span>` : ""}
                     ${autoSelected ? `<span class="menu-option-detail">自動追加</span>` : ""}
                   </span>
-                  <span class="menu-stepper ${checked || autoSelected ? "" : "disabled"}" aria-label="仕込み数量">
-                    <button class="stepper-btn" type="button" data-step-menu="${menuItem.id}" data-step="-1">-</button>
-                    <span class="stepper-count">${multiplier}</span>
-                    <button class="stepper-btn" type="button" data-step-menu="${menuItem.id}" data-step="1">+</button>
+                  <span class="menu-stepper ${checked || autoSelected ? "" : "disabled"}" aria-label="${stoveCourse ? "コンロの台数" : "仕込み数量"}">
+                    <button class="stepper-btn" type="button" data-step-menu="${menuItem.id}" data-step="-1" aria-label="${stoveCourse ? "台数を1台減らす" : "仕込み数量を減らす"}">-</button>
+                    <span class="stepper-count">${multiplier}${stoveCourse ? "台" : ""}</span>
+                    <button class="stepper-btn" type="button" data-step-menu="${menuItem.id}" data-step="1" aria-label="${stoveCourse ? "台数を1台増やす" : "仕込み数量を増やす"}">+</button>
                   </span>
                 </label>
               `;
@@ -2158,6 +2366,7 @@
       });
     }
 
+    // 曜日の注意事項、選択メニュー、担当先別材料、チェック件数を表示する。
     function renderOrder() {
       const alerts = document.getElementById("orderAlerts");
       const list = document.getElementById("taskList");
@@ -2247,6 +2456,7 @@
       });
     }
 
+    // 材料1件のHTMLを作る（買い出しは表示のみ、その他はチェック欄付き）。
     function itemRow(item, assignee) {
       if (assignee === "buy") {
         return `
@@ -2269,6 +2479,7 @@
       `;
     }
 
+    // 材料フォーム、メニュー一覧、会社一覧と折りたたみ状態を更新する。
     function renderManage() {
       renderIngredientRows();
       renderMenuList();
@@ -2276,6 +2487,7 @@
       renderManageSections();
     }
 
+    // メニュー一覧・会社一覧の開閉状態を画面と読み上げ用属性に反映する。
     function renderManageSections() {
       [
         { key: "menus", button: "toggleMenuListBtn", panel: "menuListPanel", label: "メニュー一覧" },
@@ -2292,16 +2504,19 @@
       });
     }
 
+    // 指定した管理一覧の開閉状態を切り替える。
     function toggleManageSection(key) {
       state.manageSections[key] = !state.manageSections[key];
       renderManageSections();
     }
 
+    // 材料入力欄が空なら、最初の1行を追加する。
     function renderIngredientRows() {
       const box = document.getElementById("ingredientRows");
       if (!box.children.length) addIngredientRow();
     }
 
+    // 会社の追加・削除後に、各材料行の発注先選択肢を更新する。
     function refreshIngredientAssigneeOptions(preferredAssignee = "") {
       document.querySelectorAll(".ingredient-assignee").forEach(select => {
         const current = select.value;
@@ -2311,6 +2526,7 @@
       });
     }
 
+    // 全角の数字と小数点を、計算できる半角表記へ変換する。
     function toHalfWidthNumberText(value) {
       return String(value).replace(/[０-９．]/g, char => {
         if (char === "．") return ".";
@@ -2318,10 +2534,12 @@
       });
     }
 
+    // 数量調整の結果を小数第1位までに丸めて表示する。
     function formatAdjustedNumber(value) {
       return Number.isInteger(value) ? String(value) : String(Math.round(value * 10) / 10);
     }
 
+    // 数量欄の最初の数値だけを増減し、単位を残して0未満にならないようにする。
     function adjustQuantityText(value, delta) {
       const raw = String(value || "").trim();
       if (!raw) return delta > 0 ? "1" : "0";
@@ -2334,6 +2552,7 @@
       return raw.slice(0, match.index) + adjusted + raw.slice(match.index + match[0].length);
     }
 
+    // 材料名・数量・発注先の入力行を追加し、増減・削除ボタンを設定する。
     function addIngredientRow(name = "", qty = "", assignee = "") {
       const box = document.getElementById("ingredientRows");
       const selectedAssignee = assignee || (name ? ruleForIngredient(name) : "");
@@ -2351,21 +2570,43 @@
         <select class="ingredient-assignee" aria-label="発注会社">
           ${assigneeOptions(selected)}
         </select>
+        <span class="ingredient-unit-note" hidden>数量はkgで入力（例：0.5kg）。＋／−は0.1kgずつ。</span>
       `;
-      row.querySelector(".qty-minus").addEventListener("click", () => {
-        const input = row.querySelector(".ingredient-qty");
-        input.value = adjustQuantityText(input.value, -1);
+      const nameInput = row.querySelector(".ingredient-name");
+      const qtyInput = row.querySelector(".ingredient-qty");
+      if (kgMaterialName(name) && qty && parseKgQuantity(qty) === null) row.dataset.unconfirmedKgQty = qty.trim();
+      const updateUnitHint = () => {
+        const isKg = Boolean(kgMaterialName(nameInput.value));
+        qtyInput.placeholder = isKg ? "数量（kg）" : "数量";
+        qtyInput.setAttribute("aria-label", isKg ? "数量（kg）" : "数量");
+        row.querySelector(".ingredient-unit-note").hidden = !isKg;
+      };
+      updateUnitHint();
+      nameInput.addEventListener("input", () => {
+        updateUnitHint();
+        if (kgMaterialName(nameInput.value)) row.querySelector(".ingredient-assignee").value = ruleForIngredient(nameInput.value);
       });
-      row.querySelector(".qty-plus").addEventListener("click", () => {
+      const adjustRowQuantity = delta => {
         const input = row.querySelector(".ingredient-qty");
-        input.value = adjustQuantityText(input.value, 1);
-      });
+        if (kgMaterialName(nameInput.value)) {
+          const kg = parseKgQuantity(input.value, { allowBare: true });
+          if ((input.value.trim() && kg === null) || input.value.trim() === row.dataset.unconfirmedKgQty) {
+            toast("元の数量はkgへ自動換算できません。0.5kgなどの重量を入力してください");
+            return;
+          }
+          input.value = formatKgQuantity(Math.max(0, (kg || 0) + delta * 0.1));
+        } else input.value = adjustQuantityText(input.value, delta);
+      };
+      row.querySelector(".qty-minus").addEventListener("click", () => adjustRowQuantity(-1));
+      row.querySelector(".qty-plus").addEventListener("click", () => adjustRowQuantity(1));
       row.querySelector(".remove-ingredient-btn").addEventListener("click", () => {
         if (box.children.length > 1) row.remove();
         else {
           row.querySelector(".ingredient-name").value = "";
           row.querySelector(".ingredient-qty").value = "";
           row.querySelector(".ingredient-assignee").value = "";
+          delete row.dataset.unconfirmedKgQty;
+          updateUnitHint();
         }
       });
       row.querySelector(".ingredient-assignee").addEventListener("change", event => {
@@ -2376,6 +2617,7 @@
       box.appendChild(row);
     }
 
+    // メニュー編集内容を消去し、材料1行の新規登録フォームに戻す。
     function clearMenuForm() {
       document.getElementById("formTitle").textContent = "新規メニュー追加";
       document.getElementById("menuId").value = "";
@@ -2384,6 +2626,7 @@
       addIngredientRow();
     }
 
+    // 必須項目を確認し、メニューと材料の発注先ルールを保存する。
     function saveMenuFromForm() {
       const id = document.getElementById("menuId").value || uid();
       const name = document.getElementById("menuName").value.trim();
@@ -2391,11 +2634,20 @@
         id: uid(),
         name: row.querySelector(".ingredient-name").value.trim(),
         qty: row.querySelector(".ingredient-qty").value.trim(),
-        assignee: row.querySelector(".ingredient-assignee").value
+        assignee: row.querySelector(".ingredient-assignee").value,
+        unconfirmedKgQty: row.dataset.unconfirmedKgQty
       })).filter(item => item.name);
 
       if (!name) return toast("料理名を入力してください");
       if (!ingredients.length) return toast("材料を1つ以上入力してください");
+      for (const item of ingredients) {
+        if (!kgMaterialName(item.name) || !item.qty) continue;
+        const kg = parseKgQuantity(item.qty, { allowBare: true });
+        if (kg === null || item.qty === item.unconfirmedKgQty) {
+          return toast(`${item.name}はkgで入力してください（例：0.5kg）。個数・単位不明の旧数量は自動換算できません`);
+        }
+        item.qty = formatKgQuantity(kg);
+      }
       if (ingredients.some(item => item.assignee === "__new_company__")) {
         focusCompanyForm();
         return toast("先に発注会社を追加してください");
@@ -2424,6 +2676,7 @@
       }
     }
 
+    // 選択したメニューの内容をフォームに読み込み、編集できる状態にする。
     function editMenu(id) {
       const target = state.menus.find(item => item.id === id);
       if (!target) return;
@@ -2436,6 +2689,7 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    // 確認ダイアログで承認されたメニューを削除し、日別選択からも取り除く。
     async function deleteMenu(id) {
       const target = state.menus.find(item => item.id === id);
       if (!target) return;
@@ -2448,6 +2702,7 @@
       toast("メニューを削除しました");
     }
 
+    // 複数選択モードに合わせ、選択・削除・解除ボタンの表示を更新する。
     function renderMenuSelectionControls() {
       const selectBtn = document.getElementById("selectMenuModeBtn");
       const deleteBtn = document.getElementById("bulkDeleteMenusBtn");
@@ -2461,6 +2716,7 @@
       deleteBtn.textContent = state.selectedManageMenus.length ? `削除 ${state.selectedManageMenus.length}` : "削除";
     }
 
+    // メニュー一覧を開き、まとめて削除するための選択モードに入る。
     function startMenuSelectionMode() {
       state.menuSelectionMode = true;
       state.selectedManageMenus = [];
@@ -2468,12 +2724,14 @@
       renderManage();
     }
 
+    // 複数メニューの選択を解除し、通常の管理表示に戻る。
     function cancelMenuSelectionMode() {
       state.menuSelectionMode = false;
       state.selectedManageMenus = [];
       renderManage();
     }
 
+    // 確認後、選択した複数メニューを削除して日別選択も更新する。
     async function deleteSelectedMenus() {
       if (!state.selectedManageMenus.length) {
         toast("削除するメニューを選択してください");
@@ -2492,6 +2750,7 @@
       toast("選択したメニューを削除しました");
     }
 
+    // メニューと材料の一覧を描画し、詳細表示・編集・削除・複数選択を設定する。
     function renderMenuList() {
       const box = document.getElementById("menuList");
       state.selectedManageMenus = state.selectedManageMenus.filter(id => state.menus.some(item => item.id === id));
@@ -2505,7 +2764,7 @@
           <div class="menu-card-head">
             <div class="menu-card-main">
               ${state.menuSelectionMode ? `<input class="menu-select-check" type="checkbox" data-select-menu="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}を選択" ${state.selectedManageMenus.includes(item.id) ? "checked" : ""} />` : ""}
-              <div class="menu-name">${escapeHtml(item.name)}</div>
+              <div class="menu-name">${escapeHtml(item.name)}${stoveCourseForMenu(item) ? '<span class="serving-note">コンロ1台分の材料</span>' : ""}</div>
             </div>
             <div class="card-actions">
               <button class="menu-toggle" type="button" data-toggle-menu="${escapeHtml(item.id)}" aria-expanded="false" aria-label="${escapeHtml(item.name)}の材料を表示">⌄</button>
@@ -2519,7 +2778,8 @@
             ${item.ingredients.map(ing => {
               const assignee = ruleForIngredient(ing.name);
               const assigneeLabel = assigneeById(assignee).label;
-              return `<span class="badge">${escapeHtml(ing.name)}${ing.qty ? ` ${escapeHtml(ing.qty)}` : ""} / ${escapeHtml(assigneeLabel)}</span>`;
+              const qty = ingredientQuantity(ing);
+              return `<span class="badge">${escapeHtml(ing.name)}${qty ? ` ${escapeHtml(qty)}` : ""} / ${escapeHtml(assigneeLabel)}</span>`;
             }).join("")}
           </div>
         </article>
@@ -2546,11 +2806,13 @@
       renderMenuSelectionControls();
     }
 
+    // 発注会社の編集IDと入力名を消去する。
     function clearCompanyForm() {
       document.getElementById("companyId").value = "";
       document.getElementById("companyName").value = "";
     }
 
+    // 会社追加フォームへ移動し、会社名を入力できるようにする。
     function focusCompanyForm() {
       switchScreen("manage");
       clearCompanyForm();
@@ -2560,6 +2822,7 @@
       toast("発注会社名を追加してください");
     }
 
+    // 空欄と同名会社を確認し、追加会社を新規保存または更新する。
     function saveCompanyFromForm() {
       const id = document.getElementById("companyId").value || `company_${uid()}`;
       const label = document.getElementById("companyName").value.trim();
@@ -2577,6 +2840,7 @@
       toast("発注会社を保存しました");
     }
 
+    // 追加会社の名前をフォームに読み込み、編集できる状態にする。
     function editCompany(id) {
       const target = state.companies.find(company => company.id === id);
       if (!target) return;
@@ -2584,6 +2848,7 @@
       document.getElementById("companyName").value = target.label;
     }
 
+    // 確認後に追加会社を削除し、一覧と発注先選択肢を更新する。
     function deleteCompany(id) {
       const target = state.companies.find(company => company.id === id);
       if (!target) return;
@@ -2595,6 +2860,7 @@
       toast("発注会社を削除しました");
     }
 
+    // 初期登録先と追加会社を表示し、追加会社の編集・削除操作を設定する。
     function renderCompanyList() {
       const box = document.getElementById("companyList");
       const fixed = allAssignees().filter(item => item.id !== "unknown" && !item.custom);
@@ -2625,6 +2891,7 @@
       box.querySelectorAll("[data-delete-company]").forEach(btn => btn.addEventListener("click", () => deleteCompany(btn.dataset.deleteCompany)));
     }
 
+    // 発注相談の質問ボタンとリセットボタンに処理を割り当てる。
     function renderAgent() {
       const input = document.getElementById("agentPromptInput");
       const button = document.getElementById("askAgentBtn");
@@ -2634,11 +2901,13 @@
       if (resetButton) resetButton.onclick = resetAgentQuestion;
     }
 
+    // 発注相談の回答タイトルと本文を、HTMLではなく文字として表示する。
     function setAgentAnswer(title, body) {
       document.querySelector("#agentAnswer .agent-answer-title").textContent = title;
       document.querySelector("#agentAnswer .agent-answer-body").textContent = body;
     }
 
+    // 相談の入力文と前回の回答を消去する。
     function resetAgentQuestion() {
       const input = document.getElementById("agentPromptInput");
       if (input) input.value = "";
@@ -2646,11 +2915,13 @@
       toast("相談内容をリセットしました");
     }
 
+    // 選択中の曜日データを返す（曜日未選択ならnull）。
     function selectedDayOrMessage() {
       if (state.selectedDay === null) return null;
       return DAYS[state.selectedDay];
     }
 
+    // 担当先別の材料データを、相談回答用の箇条書き文字列にする。
     function formatGroupLines(groups) {
       return groups.map(group => {
         const items = group.items.map(item => `${item.name}（${itemSummary(item)}）`).join("、");
@@ -2658,6 +2929,7 @@
       }).join("\n");
     }
 
+    // 「今日」「明日」「明後日」や曜日名を、端末の日付に基づく曜日番号にする。
     function dayFromText(text) {
       const t = normalize(text);
       if (t.includes("今日") || t.includes("本日")) return new Date().getDay();
@@ -2666,6 +2938,7 @@
       return DAYS.findIndex(day => t.includes(normalize(`${day.label}曜`)) || t.includes(normalize(day.full)));
     }
 
+    // 質問文に含まれる登録材料を、長い材料名から優先して1件探す。
     function materialFromText(text) {
       return [...state.rules]
         .map(rule => rule.material)
@@ -2674,12 +2947,14 @@
         .find(material => textIncludesName(text, material));
     }
 
+    // 表記違いも含め、質問が水炊き・すき焼きのどちらを指すか調べる。
     function courseNameFromText(text) {
       if (textIncludesName(text, "水炊き")) return "水炊き";
       if (textIncludesName(text, "すき焼き")) return "すき焼き";
       return "";
     }
 
+    // 数値の後ろから質問の語尾などを取り除き、単位の表記を整える。
     function cleanQuantityUnit(unit) {
       let value = String(unit || "");
       ["しかない", "足りない", "でいい", "だったら", "ください", "しか", "だけ", "ある", "あり", "残り", "残", "在庫", "なら", "発注", "注文", "必要", "足りる", "です", "か"].forEach(word => {
@@ -2688,8 +2963,11 @@
       return value.replace(/[？?。,.、，]$/g, "");
     }
 
+    // 正規表現で質問中の数値と単位を取り出す（全角数字にも対応）。
     function quantityFromText(text) {
-      const normalizedText = String(text || "").replace(/[０-９]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xFEE0));
+      const normalizedText = String(text || "").normalize("NFKC");
+      const weight = normalizedText.match(/(\d+(?:\.\d+)?)\s*(キログラム|キロ|グラム|kg|g)/i);
+      if (weight) return { value: Number(weight[1]), unit: weight[2].toLowerCase(), label: `${weight[1]}${weight[2].toLowerCase()}` };
       const match = normalizedText.match(/(\d+(?:\.\d+)?)\s*([^\d\s。、，,.！？?]*)(?:しか|だけ|ある|残|在庫|$)/);
       if (!match) return null;
       const unit = cleanQuantityUnit(match[2]);
@@ -2700,6 +2978,7 @@
       };
     }
 
+    // 端数の相談に使う小数・単位と、その四捨五入結果を取り出す。
     function roundingQuantityFromText(text) {
       const normalizedText = String(text || "").replace(/[０-９]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xFEE0));
       const match = normalizedText.match(/(\d+(?:\.\d+)?)\s*([^\d\s。、，,.！？?]*)(?:って|は|を|で|発注|注文|$)/);
@@ -2715,6 +2994,7 @@
       };
     }
 
+    // メニューの数量表記から数値と単位を読み取り、在庫比較に使う。
     function parseMenuQuantity(qty) {
       const normalizedQty = String(qty || "").replace(/[０-９]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xFEE0));
       const match = normalizedQty.match(/(\d+(?:\.\d+)?)\s*([^\d\s、，,.]*)/);
@@ -2726,15 +3006,17 @@
       };
     }
 
+    // 選択中の料理は台数・倍率を反映し、全メニューを参考にする場合は1回分を使う。
     function materialUsage(material, selectedOnly = true) {
       const ids = new Set(selectedOnly ? effectiveSelectedMenuIds() : state.menus.map(menuItem => menuItem.id));
       return state.menus
         .filter(menuItem => ids.has(menuItem.id))
         .flatMap(menuItem => menuItem.ingredients
-          .filter(ingredient => normalize(ingredient.name) === normalize(material))
-          .map(ingredient => ({ menu: menuItem.name, qty: ingredient.qty || "" })));
+          .filter(ingredient => normalize(kgMaterialName(ingredient.name) || ingredient.name) === normalize(kgMaterialName(material) || material))
+          .map(ingredient => ({ menu: menuItem.name, qty: ingredientQuantity(ingredient, selectedOnly ? effectiveMenuMultiplier(menuItem) : 1) })));
     }
 
+    // 白ネギ・長ネギ・細ネギを指定せず、単に「ネギ」と書かれたか調べる。
     function isGenericNegiText(text) {
       const t = normalize(text);
       const hasNegi = ["ネギ", "ねぎ", "葱"].some(word => t.includes(normalize(word)));
@@ -2742,12 +3024,14 @@
       return hasNegi && !hasSpecificNegi;
     }
 
+    // 「10足合わせ」などから、「足」単位の必要数を読み取る。
     function footRequirementFromQty(qty) {
       const text = String(qty || "").replace(/[０-９]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xFEE0));
       const match = text.match(/(\d+(?:\.\d+)?)\s*足/);
       return match ? Number(match[1]) : null;
     }
 
+    // 指定曜日にその担当先を確認できるか、業者別スケジュールで調べる。
     function isAssigneeScheduled(assignee, day) {
       if (!day) return false;
       if (assignee === "buy" || assignee === "manager") return true;
@@ -2755,26 +3039,47 @@
       return true;
     }
 
+    // 台数を優先して鍋の材料を計算する。人数からの換算は定員を確認できた料理だけで行う。
     function answerCourseQuestion(text, courseName) {
-      const guests = quantityFromText(text)?.value || 0;
-      if (!guests) {
-        setAgentAnswer(`${courseName}コースの発注計算`, `予約人数を入れて聞いてください。\n例: 明日${courseName}コース8名なら何を発注？`);
-        return;
-      }
       const menuItem = menuByName(courseName);
       if (!menuItem) {
         setAgentAnswer(`${courseName}コースの発注計算`, `${courseName}のメニュー登録が見つかりません。メニュー管理を確認してください。`);
         return;
       }
-      const multiplier = Math.max(1, Math.ceil(guests / 4));
+      const normalizedText = normalize(text);
+      const stoveMatch = normalizedText.match(/(-?\d+(?:\.\d+)?)台/);
+      const guestMatch = normalizedText.match(/(-?\d+(?:\.\d+)?)(?:名|人)/);
+      const capacity = STOVE_COURSES[courseName]?.guestsPerStove;
+      let multiplier;
+      let calculation;
+      if (stoveMatch) {
+        multiplier = Number(stoveMatch[1]);
+        calculation = `指定されたコンロ${multiplier}台分で計算します。`;
+      } else if (guestMatch && capacity) {
+        const guests = Number(guestMatch[1]);
+        if (!Number.isInteger(guests) || guests <= 0) {
+          setAgentAnswer(`${courseName}の台数計算`, "人数は1以上の整数で入力してください。");
+          return;
+        }
+        multiplier = Math.ceil(guests / capacity);
+        calculation = `${guests}名なら、1台あたり約${capacity}人分までの目安でコンロ${multiplier}台です（端数は切り上げ）。実際の提供台数に合わせて調整してください。`;
+      } else {
+        setAgentAnswer(`${courseName}の台数計算`, `${capacity ? `1台あたり約${capacity}人分までが目安です。` : "水炊きは人数から台数への自動換算を行いません。"}\nコンロの台数を指定してください。\n例：${courseName}2台分の材料は？`);
+        return;
+      }
+      if (!Number.isInteger(multiplier) || multiplier <= 0) {
+        setAgentAnswer(`${courseName}の台数計算`, "コンロの台数は1以上の整数で入力してください。");
+        return;
+      }
       const lines = menuItem.ingredients.map(ingredient => {
-        const qty = ingredient.qty ? `${scaleQuantity(ingredient.qty, multiplier)} / ` : "";
+        const qty = ingredientQuantity(ingredient, multiplier);
         const assignee = assigneeById(ruleForIngredient(ingredient.name)).label;
-        return `・${ingredient.name}: ${qty}${assignee}`;
+        return `・${ingredient.name}: ${qty || "数量を確認"} / ${assignee}`;
       }).join("\n");
-      setAgentAnswer(`${courseName}コース ${guests}名の目安`, `4人前基準で ${multiplier} 回分として計算します。\n\n${lines}\n\n発注画面では、必要に応じて${courseName}の数量を ${multiplier} に変更してください。`);
+      setAgentAnswer(`${courseName} コンロ${multiplier}台分`, `${calculation}\n登録材料はコンロ1台分を基準にしています。${capacity ? `\n1台あたり約${capacity}人分までが目安です。` : ""}\n\n${lines}\n\n発注画面の${courseName}を${multiplier}台に設定してください。`);
     }
 
+    // リーフの未使用在庫について、入力キーワードから仕込み倍率を案内する。
     function answerLeafInventoryQuestion(text) {
       const t = normalize(text);
       const hasWholeStock = t.includes("ある") || t.includes("あり") || t.includes("1個") || t.includes("一個");
@@ -2784,6 +3089,7 @@
         : "未使用在庫がない、または在庫が少ない・未確認なら、安全策でリーフは2倍がよさそうです。\n発注画面でリーフの数量を2にしてください。");
     }
 
+    // 入力された卵在庫の表現に応じ、定めた発注目安の7kgまたは5kgを案内する。
     function answerEggInventoryQuestion(text) {
       const t = normalize(text);
       const isZero = t.includes("0個") || t.includes("ゼロ") || t.includes("ない") || t.includes("無し");
@@ -2791,9 +3097,11 @@
       setAgentAnswer("卵の発注量", `卵の在庫が${isZero ? "0個" : "少し余裕あり"}なら、${amount} を発注目安にしてください。\n\n電話手順: 電話帳 ➔ びっくえっぐ ➔ 外線`);
     }
 
+    // 端数をいくつ発注するかという質問を判定し、四捨五入した数を回答する。
     function answerRoundingQuestion(text) {
       const parsed = roundingQuantityFromText(text);
       if (!parsed) return false;
+      if (kgMaterialName(materialFromText(text)) || /^(kg|g|キロ|グラム)/.test(normalize(parsed.unit))) return false;
       const t = normalize(text);
       const wantsOrderCount = t.includes("って") || t.includes("四捨五入") || t.includes("何個") || t.includes("何玉") || t.includes("何袋") || t.includes("すれば") || t.includes("でいい");
       if (!wantsOrderCount) return false;
@@ -2803,6 +3111,7 @@
       return true;
     }
 
+    // 「ネギが何足ある」という質問に、長ネギの必要目安と不足数を回答する。
     function answerGenericNegiQuestion(text) {
       if (!isGenericNegiText(text)) return false;
       const stock = quantityFromText(text);
@@ -2826,6 +3135,7 @@
       return true;
     }
 
+    // 入力在庫と同じ単位の登録数量を比較し、発注の目安と曜日の注意を回答する。
     function answerStockQuestion(text, material) {
       const stock = quantityFromText(text);
       const originalDay = state.selectedDay;
@@ -2843,10 +3153,29 @@
       const scheduled = isAssigneeScheduled(assigneeId, day);
       const twoDay = day.twoDay.includes(assigneeId);
 
+      // kg材料は重量同士で比較する。個数や数量未登録を、足りているとは判定しない。
+      if (kgMaterialName(material)) {
+        const stockKg = stock ? parseKgQuantity(stock.label) : null;
+        const requiredWeights = usages.map(item => parseKgQuantity(item.qty));
+        const hasUnknownQuantity = !usages.length || requiredWeights.some(qty => qty === null);
+        let comparison;
+        if (hasUnknownQuantity) comparison = "必要量がkgで登録されていません。メニュー管理でkgの数量を確認してください。";
+        else if (stockKg === null) comparison = "在庫をkgで入力してください（例：0.5kg）。個数からkgへの自動換算は行いません。";
+        else {
+          const requiredKg = requiredWeights.reduce((sum, value) => sum + value, 0);
+          comparison = `${sourceLabel}の必要量は${formatKgQuantity(requiredKg)}、在庫は${formatKgQuantity(stockKg)}です。\n${stockKg < requiredKg ? `不足の目安は${formatKgQuantity(requiredKg - stockKg)}です。` : "登録数量だけで見れば足りています。"}`;
+        }
+        const schedule = scheduled ? `${day.full}は【${assignee.label}】の確認対象です。${twoDay ? "2日分発注です。" : ""}` : `${day.full}は【${assignee.label}】の通常発注日ではありません。急ぎなら買い出しを確認してください。`;
+        setAgentAnswer(`${material}の発注判断（kg）`, `${comparison}\n${schedule}\n\n${sourceLabel}での使用:\n${usageLines}`);
+        state.selectedDay = originalDay;
+        return;
+      }
+
       let decision = "結論: 発注候補として確認してください。";
       let compareLine = "登録数量と在庫数の単位が合わないため、数値だけでの断定はできません。";
 
       if (stock) {
+        // 入力した在庫と単位が一致する登録数量だけを集計する。
         const comparable = usages
           .map(item => parseMenuQuantity(item.qty))
           .filter(item => item && item.unit === stock.unit);
@@ -2884,20 +3213,23 @@
       state.selectedDay = originalDay;
     }
 
+    // 質問のキーワード・材料・数字を調べ、対応する回答処理へ順番に振り分ける。
     function answerTypedQuestion(text) {
       const raw = String(text || "").trim();
       if (!raw) {
-        setAgentAnswer("質問を入力してください", "例：明日すきやきコース16名なら？\n例：今白ネギが5足しかないけど発注必要？\n例：きゅうりが6本あるけど足りる？\n例：月曜日の発注会社は？");
+        setAgentAnswer("質問を入力してください", "例：水炊き2台分の材料は？\n例：すき焼き15名なら何台？\n例：レンコンが0.5kgあるけど足りる？\n例：月曜日の発注会社は？");
         return;
       }
 
+      // 質問内の曜日を一時的に使い、回答後は元の選択曜日へ戻す。
       const originalDay = state.selectedDay;
       const mentionedDay = dayFromText(raw);
       if (mentionedDay >= 0) state.selectedDay = mentionedDay;
 
       const t = normalize(raw);
+      // 鍋は台数の質問も受け付ける。人数より明示された台数を優先する。
       const courseName = courseNameFromText(raw);
-      if (courseName && (t.includes("予約") || t.includes("コース") || t.includes("人") || t.includes("名"))) {
+      if (courseName && (t.includes("予約") || t.includes("コース") || t.includes("人") || t.includes("名") || t.includes("台"))) {
         answerCourseQuestion(raw, courseName);
         state.selectedDay = originalDay;
         return;
@@ -2941,12 +3273,13 @@
       else if (t.includes("選択中") || t.includes("メニュー") || t.includes("材料")) answerAgentQuestion("selectedOrders");
       else if (t.includes("会社") || t.includes("業者") || t.includes("発注")) answerAgentQuestion("vendors");
       else {
-        setAgentAnswer("回答できる質問の例", "この相談機能は発注業務だけに回答します。\n\n例：明日すきやきコース16名なら？\n例：今白ネギが5足しかないけど発注必要？\n例：きゅうりが6本あるけど足りる？\n例：月曜日の発注会社は？\n例：今日は2日分ある？\n例：共有データの使い方は？");
+        setAgentAnswer("回答できる質問の例", "この相談機能は発注業務だけに回答します。\n\n例：水炊き2台分の材料は？\n例：すき焼き15名なら何台？\n例：レンコンが0.5kgあるけど足りる？\n例：月曜日の発注会社は？\n例：今日は2日分ある？\n例：共有データの使い方は？");
       }
 
       state.selectedDay = originalDay;
     }
 
+    // 曜日別業者、2日分発注、買い出し、操作手順などの定型質問に回答する。
     function answerAgentQuestion(type) {
       const day = selectedDayOrMessage();
       if (["vendors", "twoDay", "selectedOrders", "buying", "egg"].includes(type) && !day) {
@@ -3008,12 +3341,14 @@
       }
     }
 
+    // 材料の発注先ルールを参照し、確認すべき業者・担当先を回答する。
     function answerMaterialQuestion(material) {
       const assignee = assigneeById(ruleForIngredient(material));
       const label = assignee.id === "unknown" ? "未分類確認" : assignee.label;
       setAgentAnswer(`${material}の発注先`, `「${material}」は【${label}】で確認します。`);
     }
 
+    // 指定画面へ切り替え、表示中の画面名を保存してページ先頭に戻す。
     function switchScreen(screen) {
       state.activeScreen = screen;
       localStorage.setItem(STORAGE_KEYS.activeScreen, screen);
@@ -3023,13 +3358,16 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    // 現在の画面に対応する下部ナビゲーションを選択表示にする。
     function renderNav() {
       document.getElementById("toOrder").classList.toggle("active", state.activeScreen === "order");
       document.getElementById("toAgent").classList.toggle("active", state.activeScreen === "agent");
       document.getElementById("toManage").classList.toggle("active", state.activeScreen === "manage");
     }
 
+    // メッセージを連続表示した際、前回の自動非表示タイマーを取り消すためのID。
     let toastTimer = null;
+    // 短い操作結果メッセージを表示し、2.2秒後に自動で隠す。
     function toast(message) {
       const el = document.getElementById("toast");
       el.textContent = message;
@@ -3038,6 +3376,7 @@
       toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
+    // 確認ダイアログを開き、確定・キャンセルの結果を非同期で返す。
     function askConfirm(title, body) {
       const modal = document.getElementById("confirmModal");
       const titleEl = document.getElementById("confirmTitle");
@@ -3049,6 +3388,7 @@
       modal.hidden = false;
       okBtn.focus();
       return new Promise(resolve => {
+        // ダイアログを閉じる際に操作イベントを外し、確認結果を呼び出し元へ返す。
         const close = value => {
           modal.hidden = true;
           okBtn.removeEventListener("click", onOk);
@@ -3072,6 +3412,7 @@
       });
     }
 
+    // 曜日選択を解除して日付を今日に戻し、ホーム画面を表示する。
     function goInitialOrderScreen() {
       state.selectedDay = null;
       state.selectedDate = localDateIso(new Date());
@@ -3079,6 +3420,7 @@
       render();
     }
 
+    // 【スマホ操作】タッチ開始位置を記録し、ページ最上部の引っ張り更新を抑える。
     let pullStartY = 0;
     document.addEventListener("touchstart", event => {
       pullStartY = event.touches[0]?.clientY || 0;
@@ -3089,10 +3431,12 @@
       if (pullingDownAtTop) event.preventDefault();
     }, { passive: false });
 
+    // 【操作の登録】ヘッダーを押すとホームへ戻す。
     document.getElementById("appHomeHeader").addEventListener("click", () => {
       goInitialOrderScreen();
       toast("ホームに戻りました");
     });
+    // ヘッダーはキーボードのEnter・スペースでも操作できるようにする。
     document.getElementById("appHomeHeader").addEventListener("keydown", event => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
@@ -3100,6 +3444,7 @@
       toast("ホームに戻りました");
     });
 
+    // 選択日のチェック・メニュー選択・倍率をまとめて解除し、保存データも更新する。
     document.getElementById("resetChecksBtn").addEventListener("click", () => {
       const prefix = `date:${state.selectedDate}|`;
       Object.keys(state.checks).forEach(key => {
@@ -3117,6 +3462,7 @@
       renderOrder();
       toast("チェックと選択を解除しました");
     });
+    // 発注完了時は選択日のチェック・選択・倍率を消去してホームへ戻す。
     document.getElementById("completeOrderBtn").addEventListener("click", () => {
       const date = state.selectedDate;
       const prefix = `date:${date}|`;
@@ -3132,28 +3478,34 @@
       toast("発注を完了しました");
     });
 
+    // ホームの「発注」カードから発注画面を開く。
     document.getElementById("openExistingFeatureCard").addEventListener("click", () => {
       switchScreen("order");
       render();
     });
 
+    // 材料追加、メニュー保存、新規フォームへの切り替えを各ボタンに割り当てる。
     document.getElementById("addIngredientBtn").addEventListener("click", () => addIngredientRow());
     document.getElementById("saveMenuBtn").addEventListener("click", saveMenuFromForm);
     document.getElementById("clearFormBtn").addEventListener("click", clearMenuForm);
     document.getElementById("newMenuBtn").addEventListener("click", clearMenuForm);
+    // 発注会社の保存とフォームの初期化を各ボタンに割り当てる。
     document.getElementById("saveCompanyBtn").addEventListener("click", saveCompanyFromForm);
     document.getElementById("clearCompanyBtn").addEventListener("click", clearCompanyForm);
     document.getElementById("newCompanyBtn").addEventListener("click", clearCompanyForm);
+    // 管理一覧の開閉と、メニューの複数選択・削除・解除を各ボタンに割り当てる。
     document.getElementById("toggleMenuListBtn").addEventListener("click", () => toggleManageSection("menus"));
     document.getElementById("toggleCompanyListBtn").addEventListener("click", () => toggleManageSection("companies"));
     document.getElementById("selectMenuModeBtn").addEventListener("click", startMenuSelectionMode);
     document.getElementById("bulkDeleteMenusBtn").addEventListener("click", deleteSelectedMenus);
     document.getElementById("cancelMenuSelectBtn").addEventListener("click", cancelMenuSelectionMode);
+    // 現在のメニュー・ルール・追加会社を共有文字列にしてコピーする。
     document.getElementById("copyShareDataBtn").addEventListener("click", () => {
       copyText(sharedDataText())
         .then(() => toast("共有データをコピーしました"))
         .catch(() => toast("コピーできませんでした。文字を手動でコピーしてください"));
     });
+    // 貼り付けた共有データを取り込み、補正後に管理画面を更新する。
     document.getElementById("importShareDataBtn").addEventListener("click", () => {
       const input = document.getElementById("shareImportText");
       try {
@@ -3167,10 +3519,12 @@
         toast("取り込めませんでした。共有データが途中で欠けていないか確認してください");
       }
     });
+    // 画面下部のタブで発注・相談・メニュー管理を切り替える。
     document.getElementById("toOrder").addEventListener("click", () => switchScreen("order"));
     document.getElementById("toAgent").addEventListener("click", () => switchScreen("agent"));
     document.getElementById("toManage").addEventListener("click", () => switchScreen("manage"));
 
+    // 【起動処理】URL共有データの取り込み、旧データの補正、初回描画の順に実行する。
     const importedSharedData = applySharedDataFromUrl();
     migrateStoredData({ imported: importedSharedData === true });
     render();

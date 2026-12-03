@@ -723,7 +723,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .check {
+    .check, .stock-missing-check {
       width: 24px;
       height: 24px;
       margin: 1px 0 0;
@@ -1394,6 +1394,57 @@
         background: #eceff3;
       }
     }
+
+    /* レシピは材料→手順の順に読み、専用の下部タブで一覧と管理を切り替える。 */
+    .recipe-bottom-nav { display: none; }
+    .recipes-mode .order-bottom-nav { display: none; }
+    .recipes-mode .recipe-bottom-nav { display: grid; grid-template-columns: 1fr 1fr; }
+    #recipeScreen [hidden] { display: none !important; }
+    .recipe-intro, .recipe-detail { padding: 18px; }
+    .recipe-intro p, .recipe-muted { color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .recipe-intro label { display: block; font-weight: 700; margin-bottom: 8px; }
+    #recipeSearch { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: white; color: var(--ink); }
+    .recipe-group { margin: 20px 0; }
+    .recipe-group h3 { color: white; font-size: 16px; margin: 0 0 10px; }
+    .recipe-card { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px; text-align: left; background: white; border: 1px solid var(--line); border-radius: 8px; margin: 0 0 8px; color: var(--ink); }
+    .recipe-card strong { display: block; font-size: 17px; }
+    .recipe-card small { display: block; margin-top: 4px; color: var(--muted); }
+    .recipe-card:focus-visible, #recipeScreen button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .recipe-detail h2 { margin: 12px 0 4px; font-size: 25px; }
+    .recipe-detail h3 { margin: 24px 0 10px; font-size: 18px; }
+    .recipe-materials { margin: 0; }
+    .recipe-material-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .recipe-material-row dd { margin: 0; text-align: right; }
+    .recipe-material-row small { display: block; color: var(--muted); margin-top: 4px; }
+    .recipe-steps { padding-left: 25px; line-height: 1.9; }
+    .recipe-steps li { padding: 4px 0 12px 5px; }
+    .recipe-notes { padding: 14px; border-radius: 8px; background: #fff8e9; line-height: 1.7; font-size: 14px; }
+    .recipe-notes ul { margin: 6px 0 0; padding-left: 20px; }
+    /* レシピ管理は既存のフォームを使い、材料行はスマホ幅でも縦に入力できる。 */
+    .recipe-edit-material { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; background: var(--surface-2); }
+    .recipe-edit-material label { display: grid; gap: 6px; font-size: 14px; }
+    .recipe-edit-material button { justify-self: end; }
+    .recipe-admin-item { padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .recipe-admin-item strong { overflow-wrap: anywhere; }
+    .recipe-admin-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    #recipeManager .form-actions { grid-template-columns: 1fr; }
+    #recipeFormError { color: var(--brand-dark); line-height: 1.6; }
+    .menu-prep-instruction { display: block; margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--green); }
+    .stock-row { border-top: 1px solid var(--line); }
+    .stock-row:first-child { border-top: 0; }
+    .stock-missing-check { accent-color: var(--amber); }
+    /* 料理選択中は、下部タブの右上から発注リストへすぐ移動できる。 */
+    .order-jump { position: fixed; right: max(12px, calc((100% - var(--home-shell-max)) / 2 + 12px)); bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px); z-index: 35; min-height: 48px; max-width: calc(100% - 24px); padding: 12px 18px; border-radius: 999px; background: var(--blue); color: white; font-weight: 900; box-shadow: 0 4px 16px rgba(0,0,0,.24); }
+    .order-jump[hidden] { display: none; }
+    .app.has-order-jump { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 80px); }
+    #taskList { scroll-margin-top: 14px; }
+    .order-jump:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+    .accordion[id] { scroll-margin-top: 14px; }
+    .accordion[id]:focus { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .sauce-dropdown > summary { cursor: pointer; font-weight: 900; font-size: 16px; padding: 8px 0; }
+    .sauce-dropdown[open] > summary { margin-bottom: 10px; }
+    .recipe-group > .sauce-dropdown > summary { color: #fff; }
+    .sauce-count { font-size: 12px; font-weight: 500; margin-left: 8px; }
   </style>
 </head>
 <body>
@@ -1421,11 +1472,43 @@
             <img src="./assets/button-right.png" alt="発注確認リスト" width="1128" height="694" />
             <span class="home-card-label">発注</span>
           </button>
-          <!-- 「料理・仕込み」は見た目のみのボタンで、現在は遷移先が未実装。 -->
-          <button class="home-card home-card-button labeled-card food-card" type="button" aria-label="料理・仕込み">
+          <!-- 仕込み一覧から材料・作り方を確認する。 -->
+          <button class="home-card home-card-button labeled-card food-card" id="openRecipesCard" type="button" aria-label="料理・仕込み">
             <img src="./assets/button-food.png" alt="料理・仕込み" width="1048" height="706" />
             <span class="home-card-label">料理・仕込み</span>
           </button>
+        </div>
+      </section>
+
+      <!-- 仕込み一覧とレシピ詳細。発注データとは分けて、受領したマニュアルをそのまま確認する。 -->
+      <section class="screen" id="recipeScreen">
+        <div class="section-title"><h2>料理・仕込み</h2><button class="tiny-btn" id="recipesHomeBtn" type="button">ホームへ</button></div>
+        <div id="recipeBrowse">
+          <div class="panel recipe-intro">
+            <p>何を仕込みますか？ 名前を押すと、材料と仕込み方を確認できます。</p>
+            <label for="recipeSearch">仕込みを探す</label>
+            <input id="recipeSearch" type="search" placeholder="例：チーズ豆腐、タレ" autocomplete="off" />
+            <p id="recipeResultCount" role="status" aria-live="polite"></p>
+          </div>
+          <div id="recipeList"></div>
+        </div>
+        <div id="recipeDetail" hidden></div>
+        <!-- 発注用の管理画面とは独立した、仕込みレシピ専用の入力欄。 -->
+        <div id="recipeManager" hidden>
+          <div class="section-title"><h2 id="recipeFormTitle">仕込みを追加</h2><button class="tiny-btn" id="newRecipeBtn" type="button">新規</button></div>
+          <div class="panel form">
+            <input id="recipeEditId" type="hidden" />
+            <div class="field"><label for="recipeNameInput">料理名・仕込み名（必須）</label><input id="recipeNameInput" type="text" placeholder="例：生ハムムース" autocomplete="off" /></div>
+            <div class="field"><label for="recipeCategoryInput">分類</label><select id="recipeCategoryInput"></select></div>
+            <div class="field"><label>材料・分量</label><p class="recipe-muted">未確認の項目は空欄でも登録できます。</p><div id="recipeIngredientRows"></div><button class="ghost-btn" id="addRecipeIngredientBtn" type="button">材料を追加</button></div>
+            <div class="field"><label for="recipeStepsInput">仕込み方（改行で番号を自動追加）</label><textarea id="recipeStepsInput" rows="6" placeholder="1. 材料を切る。&#10;2. 調味料を合わせる。"></textarea></div>
+            <div class="field"><label for="recipeNotesInput">確認メモ（1項目ずつ改行）</label><textarea id="recipeNotesInput" rows="3" placeholder="例：ゼラチンの分量を確認"></textarea></div>
+            <p id="recipeFormError" role="alert"></p>
+            <div class="form-actions"><button class="primary-btn" id="saveRecipeBtn" type="button">保存</button></div>
+            <p class="recipe-muted">保存したレシピは、この端末・ブラウザで利用できます。</p>
+          </div>
+          <div class="section-title"><h2>登録済みの仕込み</h2></div>
+          <div id="recipeManageList"></div>
         </div>
       </section>
 
@@ -1457,7 +1540,7 @@
           <div class="status-msg" id="statusMsg"></div>
           <button class="reset-btn" id="resetChecksBtn" type="button">一括解除</button>
         </div>
-        <div id="taskList"></div>
+        <div id="taskList" tabindex="-1" role="region" aria-label="発注リスト"></div>
         <div class="panel complete-actions">
           <button class="primary-btn" id="completeOrderBtn" type="button">発注完了</button>
         </div>
@@ -1570,7 +1653,8 @@
     </main>
 
     <!-- 発注・相談・メニュー管理を切り替える固定ナビゲーション。 -->
-    <nav class="bottom-nav" aria-label="画面切り替え">
+    <button class="order-jump" id="jumpOrderListBtn" type="button" aria-controls="taskList" hidden>↓ 発注リストへ</button>
+    <nav class="bottom-nav order-bottom-nav" aria-label="発注の画面切り替え">
       <button class="nav-btn active" id="toOrder" type="button">
         <span class="nav-icon">✓</span>
         <span class="nav-text">発注</span>
@@ -1582,6 +1666,15 @@
       <button class="nav-btn" id="toManage" type="button">
         <span class="nav-icon">≡</span>
         <span class="nav-text">メニュー管理</span>
+      </button>
+    </nav>
+    <!-- 料理・仕込みでは専用の下部タブを使い、発注用管理との混同を防ぐ。 -->
+    <nav class="bottom-nav recipe-bottom-nav" aria-label="料理・仕込みの画面切り替え">
+      <button class="nav-btn active" id="toRecipes" type="button" aria-pressed="true">
+        <span class="nav-icon" aria-hidden="true">▤</span><span class="nav-text">料理・仕込み</span>
+      </button>
+      <button class="nav-btn" id="recipeManageBtn" type="button" aria-pressed="false">
+        <span class="nav-icon" aria-hidden="true">≡</span><span class="nav-text">メニュー管理</span>
       </button>
     </nav>
   </div>
@@ -1622,11 +1715,18 @@
       menuCategoriesMigrated: "kibariya.menuCategoriesMigrated.v1",
       birdItems: "kibariya.birdItems.v1",
       birdOrders: "kibariya.birdOrders.v1",
-      birdSelectedDate: "kibariya.birdSelectedDate.v1"
+      birdSelectedDate: "kibariya.birdSelectedDate.v1",
+      prepRecipes: "kibariya.prepRecipes.v1",
+      prepOrderMenusAdded: "kibariya.prepOrderMenusAdded.v1",
+      soySauceSuppliersUpdated: "kibariya.soySauceSuppliersUpdated.v1",
+      orderPreparationUpdated: "kibariya.orderPreparationUpdated.v1",
+      stockMissing: "kibariya.stockMissing.v1",
+      yamMenuUnified: "kibariya.yamMenuUnified.v1",
+      sukiyakiQuantityGuide: "kibariya.sukiyakiQuantityGuide.v1"
     };
 
     // 保存された画面名が有効か確認するための一覧。
-    const VALID_SCREENS = ["home", "order", "bird", "agent", "manage"];
+    const VALID_SCREENS = ["home", "order", "bird", "agent", "manage", "recipes"];
 
     // 鳥用の品目は確認後に追加する。形式は { id, name, qty, supplier } とし、仮の発注情報は入れない。
     const DEFAULT_BIRD_ITEMS = [];
@@ -1636,18 +1736,25 @@
       { id: "course", label: "コース" },
       { id: "garnish", label: "彩り・飾り" },
       { id: "ippin", label: "逸品" },
+      { id: "fresh", label: "鮮物" },
       { id: "grill", label: "焼き野菜" },
-      { id: "fried", label: "揚げ物" }
+      { id: "fried", label: "揚げ物" },
+      { id: "sauce", label: "ソース・タレ・ドレ" },
+      { id: "sweet", label: "甘味" }
     ];
     const CATEGORY_MENUS = {
       course: ["水炊き", "すき焼き"],
-      ippin: ["リーフ（サラダ）", "山葵きゅうり", "長芋だし醤油", "生ハムムース", "チーズ豆腐"],
+      ippin: ["リーフ（サラダ）", "山葵きゅうり", "長芋だし醤油", "生ハムムース", "チーズ豆腐", "ひねぽん", "よだれ鳥", "砂肝と葱の旨辛"],
+      fresh: ["牛タン燻製"],
+      sauce: ["親子返し", "よだれタレ", "ガリタル", "梅ドレ", "ゴルゴンソース", "梅肉ソース", "明太マヨ", "ベリーソース", "コーヒーソース", "追いタレ"],
+      sweet: ["プリン", "クッキーベリー"],
       grill: ["レンコン", "万願寺とうがらし", "ナス", "ねぎま"],
       fried: ["ポテトフライ", "手羽唐", "ハムカツ", "春巻き"],
       garnish: ["ネギカット", "薬味"]
     };
     // 名前の整理では材料・数量・IDを変えず、旧メニュー名だけを読み替える。
     const MENU_NAME_ALIASES = {
+      "長芋だし醤油": ["長芋タレ", "長芋ダレ", "長芋の出汁醤油漬け"],
       "リーフ（サラダ）": ["リーフ"],
       "山葵きゅうり": ["キュウリ山葵", "きゅうり山葵", "山葵キュウリ"],
       "薬味": ["やくみ（薬味）", "やくみ"],
@@ -1656,8 +1763,8 @@
       "万願寺とうがらし": ["万願寺唐辛子", "万願寺唐がらし", "万願寺"],
       "ナス": ["なす", "茄子"]
     };
-    const COURSE_MAX_GUESTS = 6;
-    const COURSE_SERVING_GUIDE = "1台は約4〜6人用（最大6人まで）";
+    const COURSE_MAX_GUESTS = 5;
+    const COURSE_SERVING_GUIDE = "1台は約4〜5人用（最大5人まで）";
     const COURSE_SEATING_GUIDE = "提供台数は予約席の配置や各席の人数によって変わります。席の状況を確認し、スタッフと相談して決めてください。";
 
     // 担当先ごとのID、表示名、並び順、アイコンと色の設定。
@@ -1738,6 +1845,7 @@
 
     // 相談文の表記違いを拾うための、料理名・材料名の別名辞書。
     const NAME_ALIASES = {
+      "長芋だし醤油": ["長芋タレ", "長芋ダレ", "長芋の出汁醤油漬け"],
       "水炊き": ["水たき", "みずたき", "ミズタキ"],
       "すき焼き": ["すきやき", "スキヤキ", "すき焼", "すき焼きコース"],
       "白ネギ": ["白ねぎ", "白葱", "しろねぎ", "しろネギ"],
@@ -1779,6 +1887,7 @@
       menus: readJson(STORAGE_KEYS.menus, DEFAULT_MENUS),
       rules: readJson(STORAGE_KEYS.rules, DEFAULT_RULES),
       checks: readJson(STORAGE_KEYS.checks, {}),
+      stockMissing: readJson(STORAGE_KEYS.stockMissing, {}),
       openGroups: readJson(STORAGE_KEYS.openGroups, {}),
       selectedMenus: readJson(STORAGE_KEYS.selectedMenus, {}),
       menuMultipliers: readJson(STORAGE_KEYS.menuMultipliers, {}),
@@ -2017,6 +2126,8 @@
       const n = normalize(kgMaterialName(name) || (isEggplant(name) ? "ナス" : name));
       const exact = state.rules.find(rule => normalize(rule.material) === n);
       if (exact) return exact.assignee;
+      const soySupplier = soySauceSupplier(name);
+      if (soySupplier) return soySupplier;
       const partial = [...state.rules]
         .filter(rule => normalize(rule.material))
         .sort((a, b) => normalize(b.material).length - normalize(a.material).length)
@@ -2051,12 +2162,15 @@
     // 材料がまだ分からない選択メニューを抽出し、発注不要と取り違えないようにする。
     function pendingMenuNames() {
       const selected = new Set(selectedMenuIds());
-      return state.menus.filter(item => selected.has(item.id) && !item.ingredients.length).map(item => item.name);
+      return state.menus.filter(item => selected.has(item.id) && !item.ingredients.length && !item.preparationInstruction).map(item => item.name);
     }
 
     // 重複と削除済みIDを除き、日付別のメニュー選択を保存する。
     function saveSelectedMenuIds(date, ids) {
-      state.selectedMenus[date] = [...new Set(ids)].filter(id => state.menus.some(item => item.id === id));
+      const next = [...new Set(ids)].filter(id => state.menus.some(item => item.id === id));
+      const previous = state.selectedMenus[date] || [];
+      [...new Set([...previous, ...next])].filter(id => previous.includes(id) !== next.includes(id)).forEach(id => invalidateStockOrderChecks(id, date));
+      state.selectedMenus[date] = next;
       save(STORAGE_KEYS.selectedMenus, state.selectedMenus);
     }
 
@@ -2093,7 +2207,9 @@
 
     // 料理名の表記をそろえ、指定名を含むメニューを探す。
     function menuByName(name) {
-      return state.menus.find(menuItem => normalize(menuItem.name).includes(normalize(name)));
+      const canonical = normalize(canonicalMenuName(name));
+      return state.menus.find(menuItem => normalize(canonicalMenuName(menuItem.name)) === canonical)
+        || state.menus.find(menuItem => normalize(menuItem.name).includes(canonical));
     }
 
     // 指定日のメニュー倍率一覧を取り出し、未作成なら空の一覧を用意する。
@@ -2109,7 +2225,10 @@
 
     // メニューの倍率を1以上にして日付別に保存する。
     function saveMenuMultiplier(menuId, value, date = state.selectedDate) {
-      multiplierMap(date)[menuId] = Math.max(1, Number(value || 1));
+      const next = Math.max(1, Number(value || 1));
+      const item = state.menus.find(item => item.id === menuId);
+      if (item && menuAllowsQuantityControl(item) && next !== menuMultiplier(menuId, date)) invalidateStockOrderChecks(menuId, date, true);
+      multiplierMap(date)[menuId] = next;
       save(STORAGE_KEYS.menuMultipliers, state.menuMultipliers);
     }
 
@@ -2118,9 +2237,23 @@
       return selectedMenuIds(date);
     }
 
-    // 発注計算に使う、選択日のメニュー倍率を返す。
+    // 単品のkg野菜は個数倍率を使わず、焼き場との重量確認を案内する。
+    function menuNeedsWeightConfirmation(menuItem) {
+      return Boolean(kgMaterialName(menuItem.name));
+    }
+    function menuInlineInstruction(menuItem) {
+      if (menuNeedsWeightConfirmation(menuItem)) return "焼き場の人とkg確認";
+      if (isEggplant(menuItem.name)) return "焼き場の人と何袋か確認";
+      if (normalize(canonicalMenuName(menuItem.name)) === normalize("ねぎま")) return "冷蔵庫の上の段ボールから長ネギ10本あるか確認";
+      return menuItem.preparationInstruction || "";
+    }
+
+    // 台数を使うコースと、指定された3品だけ数量ボタン・倍率計算を有効にする。
+    function menuAllowsQuantityControl(menuItem) {
+      return Boolean(stoveCourseForMenu(menuItem)) || ["ネギカット", "薬味", "リーフ（サラダ）"].map(normalize).includes(normalize(canonicalMenuName(menuItem.name)));
+    }
     function effectiveMenuMultiplier(menuItem) {
-      return menuMultiplier(menuItem.id);
+      return menuAllowsQuantityControl(menuItem) ? menuMultiplier(menuItem.id) : 1;
     }
 
     // 計算結果を小数第2位までに丸め、整数の不要な小数点を省く。
@@ -2156,6 +2289,214 @@
       return waterTofu || flourCheck;
     }
 
+    // ソースの分類に加え、逸品に置いた長芋タレなども在庫確認から始める。
+    function needsSauceStockCheck(menuItem) {
+      return menuCategory(menuItem) === "sauce" || /(?:タレ|たれ|ソース|ドレ|ドレッシング)$/.test(menuItem.name);
+    }
+
+    // 指定された例外を先に判定し、たまり醤油が一般の醤油ルールに吸収されるのを防ぐ。
+    function soySauceSupplier(name) {
+      const text = normalize(name).replace(/しょうゆ|ショウユ/g, "醤油");
+      if (!text.includes("醤油")) return "";
+      return /たまり|タマリ|溜/.test(text) ? "nishihara" : "nabata";
+    }
+
+    // 初回と旧共有データの取込時に訂正し、その後に利用者が変更した担当先は保持する。
+    function migrateSoySauceSuppliers() {
+      if (readJson(STORAGE_KEYS.soySauceSuppliersUpdated, false)) return;
+      state.rules.forEach(rule => {
+        const supplier = soySauceSupplier(rule.material);
+        if (supplier) rule.assignee = supplier;
+      });
+      const materials = new Set(["醤油", "濃口醤油", "丸大豆醤油", "たまり醤油",
+        ...state.menus.flatMap(item => item.ingredients.map(ingredient => ingredient.name)),
+        ...prepRecipes.flatMap(item => item.ingredients.map(ingredient => ingredient.name))]);
+      materials.forEach(material => { const supplier = soySauceSupplier(material); if (supplier) upsertMaterialRule(material, supplier); });
+      prepRecipes.forEach(recipe => recipe.ingredients.forEach(ingredient => {
+        const supplier = soySauceSupplier(ingredient.name);
+        if (supplier) ingredient.supplier = assigneeById(supplier).label;
+      }));
+      save(STORAGE_KEYS.prepRecipes, prepRecipes);
+      save(STORAGE_KEYS.rules, state.rules);
+      save(STORAGE_KEYS.soySauceSuppliersUpdated, true);
+    }
+
+    // 料理ごとの今回の指示を既存データにも一度だけ適用し、レシピ自体の肉量は保持する。
+    function migrateOrderPreparationInstructions() {
+      if (readJson(STORAGE_KEYS.orderPreparationUpdated, false)) return;
+      const removedNames = ["よだれ鳥", "よだれ鶏", "よだれどり"].map(normalize);
+      state.menus = state.menus.filter(item => !removedNames.includes(normalize(item.name)));
+      prepRecipes = prepRecipes.filter(item => !removedNames.includes(normalize(item.name)));
+      const prepGizzard = prepRecipes.find(item => item.id === "gizzard" || normalize(item.name) === normalize("砂肝と葱の旨辛"));
+      if (prepGizzard && !prepGizzard.steps.length) prepGizzard.steps = ["ずりを解凍する。"];
+      const hinepon = state.menus.find(item => ["ひねぽん", "親鶏の冷製ひねぽん"].map(normalize).includes(normalize(item.name)));
+      if (hinepon) {
+        const ponzu = hinepon.ingredients.find(item => normalize(item.name) === normalize("ポン酢"));
+        hinepon.ingredients = [ponzu || { id: uid(), name: "ポン酢", qty: "在庫確認" }];
+        delete hinepon.orderNote;
+      }
+      upsertMaterialRule("ポン酢", "nabata");
+      const gizzard = state.menus.find(item => ["砂肝と葱の旨辛", "砂肝と葱の旨辛和え"].map(normalize).includes(normalize(item.name)));
+      if (gizzard) {
+        gizzard.ingredients = [];
+        gizzard.preparationInstruction = "ずりを解凍する";
+        delete gizzard.orderNote;
+      }
+      save(STORAGE_KEYS.menus, state.menus);
+      save(STORAGE_KEYS.prepRecipes, prepRecipes);
+      save(STORAGE_KEYS.rules, state.rules);
+      save(STORAGE_KEYS.orderPreparationUpdated, true);
+    }
+
+    // 同じ料理の二重登録を統合する。材料は重複加算せず、既存の数量と代表IDを優先する。
+    function migrateUnifiedYamMenu() {
+      if (readJson(STORAGE_KEYS.yamMenuUnified, false)) return;
+      const isYam = name => canonicalMenuName(name) === "長芋だし醤油";
+      const candidates = state.menus.filter(item => isYam(item.name));
+      const primary = candidates.find(item => item.name === "長芋だし醤油") || candidates[0];
+      const recipeCandidates = prepRecipes.filter(item => isYam(item.name) || item.id === "yam");
+      if (primary) {
+        const seen = new Set(primary.ingredients.map(item => normalize(item.name)));
+        candidates.filter(item => item !== primary).forEach(item => item.ingredients.forEach(ingredient => {
+          if (!seen.has(normalize(ingredient.name))) { primary.ingredients.push(ingredient); seen.add(normalize(ingredient.name)); }
+        }));
+        // 初回利用・片方だけ残っている端末にも、受領したタレ材料を補う。
+        recipeCandidates.forEach(recipe => recipe.ingredients.forEach(ingredient => {
+          if (!seen.has(normalize(ingredient.name))) {
+            primary.ingredients.push({ id: uid(), name: ingredient.name, qty: ingredient.qty || "数量を確認" });
+            seen.add(normalize(ingredient.name));
+          }
+        }));
+        primary.name = "長芋だし醤油";
+        primary.category = "ippin";
+        primary.stockMaterials = [...new Set([...(primary.stockMaterials || []),
+          ...candidates.filter(item => item !== primary).flatMap(item => item.ingredients.map(ingredient => ingredient.name)),
+          ...recipeCandidates.flatMap(item => item.ingredients.map(ingredient => ingredient.name))])].filter(name => normalize(name) !== normalize("長芋"));
+        const ids = new Set(candidates.map(item => item.id));
+        const dates = new Set([...Object.keys(state.selectedMenus), ...Object.keys(state.menuMultipliers)]);
+        dates.forEach(date => {
+          const selected = state.selectedMenus[date] || [];
+          const selectedYam = selected.filter(id => ids.has(id));
+          if (selectedYam.length) {
+            state.selectedMenus[date] = [...new Set(selected.map(id => ids.has(id) ? primary.id : id))];
+            invalidateStockOrderChecks(primary.id, date);
+          }
+          const multipliers = state.menuMultipliers[date];
+          if (!multipliers) return;
+          const sources = selectedYam.length ? selectedYam : [...ids];
+          const values = sources.filter(id => Object.hasOwn(multipliers, id)).map(id => Number(multipliers[id]) || 1);
+          if (values.length) multipliers[primary.id] = Math.max(1, ...values);
+          ids.forEach(id => { if (id !== primary.id) delete multipliers[id]; });
+        });
+        state.menus = state.menus.filter(item => !ids.has(item.id) || item === primary);
+      }
+      if (recipeCandidates.length) {
+        const recipe = recipeCandidates.find(item => item.id === "yam") || recipeCandidates[0];
+        const seen = new Set(recipe.ingredients.map(ingredient => normalize(ingredient.name)));
+        recipeCandidates.filter(item => item !== recipe).forEach(item => item.ingredients.forEach(ingredient => {
+          if (!seen.has(normalize(ingredient.name))) { recipe.ingredients.push(ingredient); seen.add(normalize(ingredient.name)); }
+        }));
+        recipe.aliases = [...new Set([recipe.aliases, ...recipeCandidates.map(item => item.name), "長芋タレ", "長芋ダレ"])].filter(Boolean).join(" ");
+        recipe.name = "長芋だし醤油";
+        if (!recipe.steps.length) recipe.steps = recipeCandidates.find(item => item.steps.length)?.steps || [];
+        recipe.notes = [...new Set(recipeCandidates.flatMap(item => item.notes))];
+        prepRecipes = prepRecipes.filter(item => !recipeCandidates.includes(item) || item === recipe);
+      }
+      save(STORAGE_KEYS.menus, state.menus);
+      save(STORAGE_KEYS.selectedMenus, state.selectedMenus);
+      save(STORAGE_KEYS.menuMultipliers, state.menuMultipliers);
+      save(STORAGE_KEYS.prepRecipes, prepRecipes);
+      save(STORAGE_KEYS.yamMenuUnified, true);
+    }
+
+    // 統合後も、長芋本体は通常発注、タレ材料だけは在庫確認として扱う。
+    function ingredientNeedsStockCheck(menuItem, ingredient) {
+      return needsSauceStockCheck(menuItem) || ingredient.qty === "在庫確認"
+        || (menuItem.stockMaterials || []).some(name => normalize(name) === normalize(ingredient.name));
+    }
+
+    // すき焼きの空欄だけを、水炊きの1台分に対応する量で補う。確定済みの編集値は残す。
+    function migrateSukiyakiQuantityGuide() {
+      if (readJson(STORAGE_KEYS.sukiyakiQuantityGuide, false)) return;
+      const water = state.menus.find(item => courseNameFromText(item.name) === "水炊き");
+      const equivalents = { "白菜": "キャベツ", "舞茸": "舞茸", "春菊": "春菊", "焼き豆腐": "絹豆腐", "糸蒟蒻": "しらたき" };
+      state.menus.filter(item => courseNameFromText(item.name) === "すき焼き").forEach(item => {
+        item.ingredients.forEach(ingredient => {
+          const qty = String(ingredient.qty || "").trim();
+          if (qty && !["数量を確認", "未確認", "数量未記載"].includes(qty)) return;
+          if (nameCandidates("白ネギ").some(name => normalize(name) === normalize(ingredient.name))) {
+            ingredient.qty = "約1本";
+            return;
+          }
+          const target = Object.keys(equivalents).find(name => nameCandidates(name).some(candidate => normalize(candidate) === normalize(ingredient.name)));
+          if (!target) return;
+          const source = water?.ingredients.find(source => nameCandidates(equivalents[target]).some(candidate => normalize(candidate) === normalize(source.name)));
+          const sourceQty = String(source?.qty || "").trim();
+          if (sourceQty && !/確認|未記載/.test(sourceQty)) ingredient.qty = sourceQty;
+        });
+      });
+      save(STORAGE_KEYS.menus, state.menus);
+      save(STORAGE_KEYS.sukiyakiQuantityGuide, true);
+    }
+
+    // 在庫なしと発注済みは別に保存する。以前の在庫確認の完了チェックは引き継がない。
+    function isStockMissing(date, itemId) {
+      return Boolean(state.stockMissing[checkKey(date, itemId)]);
+    }
+    function setStockMissing(date, itemId, missing) {
+      const key = checkKey(date, itemId);
+      if (missing) state.stockMissing[key] = true;
+      else delete state.stockMissing[key];
+      // 発注対象の増減時は、その材料の古い「発注済み」を取り消す。
+      if (date === state.selectedDate && state.selectedDay !== null) {
+        const material = itemId.slice("stock:".length);
+        visibleGroups().filter(group => !["stock", "prep"].includes(group.assignee)).forEach(group => {
+          group.items.filter(item => normalize(item.name) === material).forEach(item => delete state.checks[checkKey(date, item.id)]);
+        });
+        allAssignees().forEach(supplier => delete state.checks[checkKey(date, `${supplier.id}:${material}`)]);
+      }
+      save(STORAGE_KEYS.stockMissing, state.stockMissing);
+      save(STORAGE_KEYS.checks, state.checks);
+    }
+
+    // 在庫なしの材料の必要量が変わったら、古い発注完了をそのまま使わない。
+    function invalidateStockOrderChecks(menuId, date, allMaterials = false) {
+      const item = state.menus.find(menuItem => menuItem.id === menuId);
+      let changed = false;
+      item?.ingredients.forEach(ingredient => {
+        const material = normalize(ingredient.name);
+        if (!allMaterials && !isStockMissing(date, `stock:${material}`)) return;
+        allAssignees().forEach(supplier => {
+          const key = checkKey(date, `${supplier.id}:${material}`);
+          if (state.checks[key]) { delete state.checks[key]; changed = true; }
+        });
+      });
+      if (changed) save(STORAGE_KEYS.checks, state.checks);
+    }
+
+    // 在庫なしの判定に関係なく、料理を選んだ時点で固定の移動ボタンを表示する。
+    function renderOrderJumpButton() {
+      const visible = state.activeScreen === "order" && state.selectedDay !== null && selectedMenuIds().length > 0;
+      document.getElementById("jumpOrderListBtn").hidden = !visible;
+      document.getElementById("appRoot")?.classList?.toggle("has-order-jump", visible);
+    }
+    function jumpToOrderList() {
+      const target = document.getElementById("taskList");
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.focus({ preventScroll: true });
+    }
+
+    // タレの開閉は再描画で戻さず、検索中だけは該当分類を自動で開く。
+    const sauceFoldOpen = { order: false, recipes: false, recipeManage: false, orderManage: false };
+    function sauceFoldAttributes(key, forceOpen = false) {
+      return `class="sauce-dropdown" data-sauce-fold="${key}"${forceOpen ? ' data-forced-open="true"' : ""}${forceOpen || sauceFoldOpen[key] ? " open" : ""}`;
+    }
+    function bindSauceFolds(container) {
+      container.querySelectorAll("[data-sauce-fold]").forEach(details => details.addEventListener("toggle", () => {
+        if (!details.dataset.forcedOpen) sauceFoldOpen[details.dataset.sauceFold] = details.open;
+      }));
+    }
+
     // 選択メニューの材料を倍率・営業曜日に応じて振り分け、担当先ごとにまとめる。
     function visibleGroups() {
       const day = DAYS[state.selectedDay];
@@ -2176,15 +2517,25 @@
         menuItem.ingredients.forEach(ingredient => {
           const assignee = cheeseTofuBuy ? "buy" : ruleForIngredient(ingredient.name);
           const fallbackToBuy = shouldMoveToBuyWhenVendorUnavailable(assignee, ingredient, menuItem, day);
-          const displayAssignee = fallbackToBuy ? "buy" : assignee;
+          const stockCheck = ingredientNeedsStockCheck(menuItem, ingredient);
+          const displayAssignee = stockCheck ? "stock" : fallbackToBuy ? "buy" : assignee;
           const isVendor = BASE_VENDOR_IDS.includes(assignee);
-          if (isVendor && !day.vendors.includes(assignee) && !fallbackToBuy) return;
-          ensureGroup(displayAssignee).push({
+          if (!stockCheck && isVendor && !day.vendors.includes(assignee) && !fallbackToBuy) return;
+          const entry = {
             name: ingredient.name.trim(),
             qty: ingredientQuantity(ingredient, multiplier),
             menuId: menuItem.id,
-            source: `${stoveCourseForMenu(menuItem) ? `${menuItem.name} ${multiplier}台分` : multiplier > 1 ? `${menuItem.name} x${multiplier}` : menuItem.name}${fallbackToBuy ? `（${assigneeById(assignee).label}発注不可）` : ""}`
-          });
+            ...(stockCheck ? { stockSupplier: assignee } : {}),
+            source: `${stoveCourseForMenu(menuItem) ? `${menuItem.name} ${multiplier}台分` : multiplier > 1 ? `${menuItem.name} x${multiplier}` : menuItem.name}${!stockCheck && fallbackToBuy ? `（${assigneeById(assignee).label}発注不可）` : ""}`
+          };
+          ensureGroup(displayAssignee).push(entry);
+          if (stockCheck && isStockMissing(state.selectedDate, `stock:${normalize(ingredient.name)}`)) {
+            const unavailable = isVendor && !day.vendors.includes(assignee);
+            ensureGroup(assignee).push({
+              name: entry.name, qty: entry.qty === "在庫確認" ? "数量を確認" : entry.qty, menuId: entry.menuId,
+              source: `${entry.source}（在庫なし${unavailable ? "・本日発注不可" : ""}）`
+            });
+          }
         });
       });
 
@@ -2197,11 +2548,11 @@
           if (!map.has(key)) {
             map.set(key, { id: `${assignee}:${key}`, name: item.name, entries: [] });
           }
-          map.get(key).entries.push({ qty: item.qty, source: item.source, menuId: item.menuId });
+          map.get(key).entries.push({ qty: item.qty, source: item.source, menuId: item.menuId, ...(item.stockSupplier ? { stockSupplier: item.stockSupplier } : {}) });
         });
         return {
           assignee,
-          meta: assigneeById(assignee),
+          meta: assignee === "stock" ? { id: "stock", label: "在庫確認", order: 0, icon: "庫", cls: "vendor" } : assigneeById(assignee),
           items: [...map.values()]
         };
       });
@@ -2209,17 +2560,69 @@
       return result.sort((a, b) => a.meta.order - b.meta.order);
     }
 
-    // 材料名と同じ単品名は繰り返さず、数量・倍率・発注不可の案内と料理別の内訳を残す。
+    // 同じ単位の量だけを加算する。重さと体積、個と袋などは換算せず区別する。
+    function quantityForTotal(raw) {
+      const normalized = normalize(raw);
+      const approximate = normalized.startsWith("約");
+      const text = approximate ? normalized.slice(1) : normalized;
+      if (/確認|未記載|適量|少々|不明/.test(text)) return null;
+      const match = text.match(/^(\d+(?:\.\d+)?|\.\d+)(?:\/(\d+(?:\.\d+)?))?([a-zぁ-んァ-ヶ一-龠]*)$/);
+      if (!match) return null;
+      const value = Number(match[1]) / (match[2] ? Number(match[2]) : 1);
+      if (!Number.isFinite(value)) return null;
+      const unit = match[3];
+      const weight = { g: 1, グラム: 1, kg: 1000, キログラム: 1000, キロ: 1000 };
+      const volume = { ml: 1, cc: 1, ミリリットル: 1, l: 1000, リットル: 1000 };
+      if (weight[unit]) return { key: "weight", value: value * weight[unit], unit: weight[unit] === 1000 ? "kg" : "g", approximate };
+      if (volume[unit]) return { key: "volume", value: value * volume[unit], unit: volume[unit] === 1000 ? "L" : unit === "cc" ? "cc" : "ml", approximate };
+      const label = unit === "pc" ? "PC" : unit === "足合わせ" ? "足" : unit;
+      return { key: `count:${label}`, value, unit: label, approximate };
+    }
+
+    // 不明な数量を0として扱わず、既知分との合計が未確定であることを短く示す。
+    function ingredientTotal(entries) {
+      if (entries.length === 1) {
+        const qty = String(entries[0].qty || "").trim();
+        if (["kg数量を確認", "袋数を確認"].includes(qty)) return qty;
+        return !qty || /確認|未記載/.test(qty) ? "数量を確認" : qty;
+      }
+      const groups = new Map();
+      let unknown = false;
+      entries.forEach(entry => {
+        const parsed = quantityForTotal(entry.qty);
+        if (!parsed) { unknown = true; return; }
+        const group = groups.get(parsed.key) || { value: 0, unit: parsed.unit };
+        group.value += parsed.value;
+        group.approximate = Boolean(group.approximate || parsed.approximate);
+        if (["kg", "L"].includes(parsed.unit)) group.unit = parsed.unit;
+        groups.set(parsed.key, group);
+      });
+      if (!groups.size) {
+        const pending = [...new Set(entries.map(entry => String(entry.qty || "").trim()))];
+        return pending.length === 1 && ["kg数量を確認", "袋数を確認"].includes(pending[0]) ? pending[0] : "数量を確認";
+      }
+      const amounts = [...groups.values()].map(group => {
+        const divisor = ["kg", "L"].includes(group.unit) ? 1000 : 1;
+        return `${group.approximate ? "約" : ""}${Number((group.value / divisor).toPrecision(12))}${group.unit}`;
+      });
+      if (unknown) return `${amounts.join("＋")}＋数量確認`;
+      return `合計${amounts.join("＋")}${amounts.length > 1 ? "（単位別）" : ""}`;
+    }
+
+    // 材料の下に用途と合計量をまとめる。1倍や、材料名と同じ単品名は繰り返さない。
     function itemSummary(item) {
-      return item.entries.map(entry => {
-        const sourceMenu = state.menus.find(menuItem => menuItem.id === entry.menuId);
-        const repeatedName = sourceMenu && (normalize(canonicalMenuName(sourceMenu.name)) === normalize(canonicalMenuName(item.name))
-          || (kgMaterialName(sourceMenu.name) && kgMaterialName(sourceMenu.name) === kgMaterialName(item.name))
-          || (canonicalMenuName(sourceMenu.name) === "ポテトフライ" && nameCandidates("ポテト").some(name => normalize(name) === normalize(item.name))));
-        const redundantSource = repeatedName && sourceMenu.ingredients.length === 1 && !stoveCourseForMenu(sourceMenu);
-        const source = redundantSource ? `${item.entries.length > 1 ? "単品 " : ""}${entry.source.slice(sourceMenu.name.length).trim()}`.trim() : entry.source;
-        return [source, entry.qty].filter(Boolean).join(" ") || "数量を確認";
-      }).join(" / ");
+      if (item.id.startsWith("prep:")) return [...new Set(item.entries.map(entry => entry.source))].join("・");
+      const total = ingredientTotal(item.entries);
+      const stock = item.entries.some(entry => entry.stockSupplier);
+      const names = [...new Set(item.entries.map(entry => {
+        const menuItem = state.menus.find(menuItem => menuItem.id === entry.menuId);
+        if (!menuItem) return String(entry.source || "").replace(/（(?:在庫なし|[^）]*発注不可)[^）]*）/g, "");
+        if (!stock && menuItem.ingredients.length === 1 && canonicalMenuName(menuItem.name) === canonicalMenuName(item.name)) return "";
+        const multiplier = effectiveMenuMultiplier(menuItem);
+        return `${menuItem.name}${multiplier > 1 ? `（${multiplier}${stoveCourseForMenu(menuItem) ? "台" : "倍"}）` : ""}`;
+      }).filter(Boolean))];
+      const unavailable = !stock && item.entries.some(entry => String(entry.source || "").includes("発注不可"));
+      return `${names.length ? `${names.join("・")}　` : ""}${total}${unavailable ? "（本日発注不可）" : ""}`;
     }
 
     // 材料編集フォームの発注先選択肢をHTMLで作る。
@@ -2246,7 +2649,12 @@
         rules: state.rules,
         companies: state.companies,
         singleItemsVersion: readJson(STORAGE_KEYS.singleItemsAdded, false) ? 1 : 0,
-        menuCategoriesVersion: readJson(STORAGE_KEYS.menuCategoriesMigrated, false) ? 1 : 0
+        menuCategoriesVersion: readJson(STORAGE_KEYS.menuCategoriesMigrated, false) ? 1 : 0,
+        prepOrderMenusVersion: readJson(STORAGE_KEYS.prepOrderMenusAdded, false) ? 1 : 0,
+        soySauceSuppliersVersion: readJson(STORAGE_KEYS.soySauceSuppliersUpdated, false) ? 1 : 0,
+        orderPreparationVersion: readJson(STORAGE_KEYS.orderPreparationUpdated, false) ? 1 : 0,
+        yamMenuVersion: readJson(STORAGE_KEYS.yamMenuUnified, false) ? 1 : 0,
+        sukiyakiQuantityVersion: readJson(STORAGE_KEYS.sukiyakiQuantityGuide, false) ? 1 : 0
       };
     }
 
@@ -2320,6 +2728,11 @@
       // 旧共有データには追加品を補い、新形式で意図的に削除した品は復活させない。
       save(STORAGE_KEYS.singleItemsAdded, payload.singleItemsVersion === 1);
       save(STORAGE_KEYS.menuCategoriesMigrated, payload.menuCategoriesVersion === 1);
+      save(STORAGE_KEYS.prepOrderMenusAdded, payload.prepOrderMenusVersion === 1);
+      save(STORAGE_KEYS.soySauceSuppliersUpdated, payload.soySauceSuppliersVersion === 1);
+      save(STORAGE_KEYS.orderPreparationUpdated, payload.orderPreparationVersion === 1);
+      save(STORAGE_KEYS.yamMenuUnified, payload.yamMenuVersion === 1);
+      save(STORAGE_KEYS.sukiyakiQuantityGuide, payload.sukiyakiQuantityVersion === 1);
     }
 
     // URLの共有データを取り込み、成功・失敗・データなしを返す。
@@ -2468,7 +2881,894 @@
         }
       });
       if (namesUpdated) save(STORAGE_KEYS.menus, state.menus);
+      migratePrepOrderMenus();
+      migrateOrderPreparationInstructions();
+      migrateSoySauceSuppliers();
+      migrateUnifiedYamMenu();
+      migrateSukiyakiQuantityGuide();
       save(STORAGE_KEYS.rules, state.rules);
+    }
+
+    // 受領マニュアルを閲覧用に保持。発注数量を上書きせず、不明な材料・手順は補わない。
+    const PREP_RECIPES = [
+  {
+    "id": "hinepon",
+    "name": "ひねぽん",
+    "category": "逸品",
+    "ingredients": [
+      {
+        "name": "ひねどりもも",
+        "qty": "2kg〜",
+        "supplier": "フレイバー"
+      }
+    ],
+    "steps": [
+      "65℃で1時間半。"
+    ],
+    "notes": [
+      "加熱前後の作業・仕上げの手順は未記載。"
+    ],
+    "aliases": "親鶏の冷製ひねぽん"
+  },
+  {
+    "id": "cheese",
+    "name": "チーズ豆腐",
+    "category": "逸品",
+    "ingredients": [
+      {
+        "name": "豆腐",
+        "qty": "400g × 1個",
+        "supplier": "村岡"
+      },
+      {
+        "name": "クリームチーズ",
+        "qty": "400g",
+        "supplier": "西原"
+      },
+      {
+        "name": "豆乳",
+        "qty": "400g",
+        "supplier": ""
+      },
+      {
+        "name": "ゼラチン",
+        "qty": "数量未記載",
+        "supplier": "買い出し"
+      },
+      {
+        "name": "はちみつ",
+        "qty": "数量未記載",
+        "supplier": "名畑"
+      },
+      {
+        "name": "塩",
+        "qty": "数量未記載",
+        "supplier": ""
+      }
+    ],
+    "steps": [],
+    "notes": [
+      "ゼラチン・はちみつ・塩の分量は要確認。"
+    ],
+    "aliases": "自家製チーズ豆腐"
+  },
+  {
+    "id": "mousse",
+    "name": "生ハムムース",
+    "category": "逸品",
+    "ingredients": [],
+    "steps": [],
+    "notes": [],
+    "aliases": "生ハムのムース"
+  },
+  {
+    "id": "cucumber",
+    "name": "山葵きゅうり",
+    "category": "逸品",
+    "ingredients": [
+      {
+        "name": "きゅうり",
+        "qty": "数量未記載",
+        "supplier": ""
+      },
+      {
+        "name": "塩",
+        "qty": "45g",
+        "supplier": ""
+      },
+      {
+        "name": "グルソー",
+        "qty": "15g",
+        "supplier": ""
+      },
+      {
+        "name": "わさび",
+        "qty": "80g",
+        "supplier": ""
+      },
+      {
+        "name": "三温糖",
+        "qty": "140g",
+        "supplier": ""
+      }
+    ],
+    "steps": [
+      "きゅうりを水洗いし、2cm程度にカットしてジップLへ入れる。",
+      "塩・グルソー・わさび・三温糖を入れて振る。",
+      "空気を抜いてタッパーで保管する。"
+    ],
+    "notes": [
+      "きゅうりの基準量は要確認。"
+    ],
+    "aliases": "山葵きゅうり 山葵胡瓜 きゅうり漬け"
+  },
+  {
+    "id": "yam",
+    "name": "長芋だし醤油",
+    "category": "逸品",
+    "ingredients": [
+      {
+        "name": "たまり醤油",
+        "qty": "100g",
+        "supplier": ""
+      },
+      {
+        "name": "ほんだし",
+        "qty": "8g",
+        "supplier": ""
+      },
+      {
+        "name": "酢",
+        "qty": "50g",
+        "supplier": ""
+      },
+      {
+        "name": "出汁",
+        "qty": "100g",
+        "supplier": ""
+      }
+    ],
+    "steps": [],
+    "notes": [],
+    "aliases": "長芋タレ 長芋ダレ 長芋の出汁醤油漬け"
+  },
+  {
+    "id": "gizzard",
+    "name": "砂肝と葱の旨辛",
+    "category": "逸品",
+    "ingredients": [],
+    "steps": [
+      "ずりを解凍する。"
+    ],
+    "notes": [],
+    "aliases": "砂肝と葱の旨辛和え"
+  },
+  {
+    "id": "tongue",
+    "name": "牛タン燻製",
+    "category": "鮮物",
+    "ingredients": [
+      {
+        "name": "USキューブカットタン（デムコタ）",
+        "qty": "4kg",
+        "supplier": ""
+      },
+      {
+        "name": "燻製シート",
+        "qty": "数量未記載",
+        "supplier": ""
+      }
+    ],
+    "steps": [
+      "燻製シートを使用する。",
+      "60℃で90分。"
+    ],
+    "notes": [
+      "シートの使い方・仕上げの手順は未記載。"
+    ],
+    "aliases": "燻製牛タンのレア刺し"
+  },
+  {
+    "id": "teba",
+    "name": "手羽唐",
+    "category": "揚げ物",
+    "ingredients": [
+      {
+        "name": "手羽",
+        "qty": "2kg",
+        "supplier": ""
+      },
+      {
+        "name": "酒",
+        "qty": "60g",
+        "supplier": ""
+      },
+      {
+        "name": "塩",
+        "qty": "20g",
+        "supplier": ""
+      },
+      {
+        "name": "砂糖",
+        "qty": "20g",
+        "supplier": ""
+      },
+      {
+        "name": "ホワイトペッパー",
+        "qty": "10g",
+        "supplier": ""
+      }
+    ],
+    "steps": [],
+    "notes": [],
+    "aliases": "手羽唐揚げ"
+  },
+  {
+    "id": "shrimp",
+    "name": "えび春巻き",
+    "category": "揚げ物",
+    "ingredients": [
+      {
+        "name": "椎茸",
+        "qty": "5パック",
+        "supplier": "村岡"
+      },
+      {
+        "name": "えび",
+        "qty": "1袋",
+        "supplier": "西原"
+      },
+      {
+        "name": "塩",
+        "qty": "数量未記載",
+        "supplier": ""
+      },
+      {
+        "name": "薬味味噌",
+        "qty": "数量未記載",
+        "supplier": "村岡"
+      },
+      {
+        "name": "醤油",
+        "qty": "数量未記載",
+        "supplier": ""
+      },
+      {
+        "name": "バッタ液",
+        "qty": "数量未記載",
+        "supplier": ""
+      }
+    ],
+    "steps": [
+      "椎茸をフードプロセッサーにかける。",
+      "えびを解凍して1袋フードプロセッサーにかけ、塩揉みして水分を絞る。細かくしすぎない。",
+      "薬味味噌に醤油を入れ、全材料を混ぜる。",
+      "バッタ液を使用する。"
+    ],
+    "notes": [
+      "薬味味噌・醤油・バッタ液などの分量、包み方・揚げ方は要確認。"
+    ],
+    "aliases": "海老の春巻き"
+  },
+  {
+    "id": "hamkatsu",
+    "name": "ハムカツ",
+    "category": "揚げ物",
+    "ingredients": [],
+    "steps": [],
+    "notes": [],
+    "aliases": "極厚雲仙ハムカツ"
+  },
+  {
+    "id": "oyako",
+    "name": "親子返し",
+    "category": "ソース・タレ・ドレ",
+    "ingredients": [
+      {
+        "name": "濃口醤油",
+        "qty": "1800cc",
+        "supplier": "名畑"
+      },
+      {
+        "name": "三温糖",
+        "qty": "1kg",
+        "supplier": "名畑"
+      }
+    ],
+    "steps": [],
+    "notes": [
+      "別記「三温糖250gを加えて一度沸かす」あり。1kgとの関係が不明のため、分量と作り方を要確認。"
+    ],
+    "aliases": "親子丼"
+  },
+  {
+    "id": "yodare",
+    "name": "よだれタレ",
+    "category": "ソース・タレ・ドレ",
+    "ingredients": [
+      {
+        "name": "豆乳",
+        "qty": "400g",
+        "supplier": ""
+      },
+      {
+        "name": "食べるラー油",
+        "qty": "2個",
+        "supplier": ""
+      },
+      {
+        "name": "濃口醤油",
+        "qty": "100g",
+        "supplier": ""
+      },
+      {
+        "name": "酢",
+        "qty": "80g",
+        "supplier": ""
+      },
+      {
+        "name": "三温糖",
+        "qty": "60g",
+        "supplier": ""
+      },
+      {
+        "name": "ねりごま",
+        "qty": "60g",
+        "supplier": ""
+      },
+      {
+        "name": "おろしニンニク",
+        "qty": "30g",
+        "supplier": ""
+      },
+      {
+        "name": "おろし生姜",
+        "qty": "20g",
+        "supplier": ""
+      },
+      {
+        "name": "花椒",
+        "qty": "6振り",
+        "supplier": ""
+      },
+      {
+        "name": "ごま油",
+        "qty": "30g",
+        "supplier": ""
+      }
+    ],
+    "steps": [],
+    "notes": [
+      "食べるラー油1個の容量は未記載。"
+    ],
+    "aliases": "よだれ鶏"
+  },
+  {
+    "id": "garitaru",
+    "name": "ガリタル",
+    "category": "ソース・タレ・ドレ",
+    "ingredients": [
+      {
+        "name": "岩下の新生姜",
+        "qty": "5パック",
+        "supplier": "村岡"
+      },
+      {
+        "name": "タルタル",
+        "qty": "1kg",
+        "supplier": "西原"
+      },
+      {
+        "name": "たまり醤油",
+        "qty": "適量",
+        "supplier": ""
+      },
+      {
+        "name": "ブラックペッパー",
+        "qty": "適量",
+        "supplier": ""
+      }
+    ],
+    "steps": [
+      "新生姜を刻む。",
+      "全材料を混ぜ合わせる。"
+    ],
+    "notes": [],
+    "aliases": ""
+  },
+  {
+    "id": "ume-dressing",
+    "name": "梅ドレ",
+    "category": "ソース・タレ・ドレ",
+    "ingredients": [],
+    "steps": [],
+    "notes": [],
+    "aliases": "梅ドレッシング"
+  },
+  {
+    "id": "gorgonzola",
+    "name": "ゴルゴンソース",
+    "category": "ソース・タレ・ドレ",
+    "ingredients": [
+      {
+        "name": "白ワイン",
+        "qty": "400g",
+        "supplier": ""
+      },
+      {
+        "name": "生クリーム",
+        "qty": "400g",
+        "supplier": ""
+      },
+      {
+        "name": "ゴルゴン",
+        "qty": "1PC",
+        "supplier": ""
+      },
+      {
+        "name": "魔法",
+        "qty": "少々",
+        "supplier": ""
+      }
+    ],
+    "steps": [],
+    "notes": [
+      "「魔法」の正式な材料名と、ゴルゴン1PCの容量は要確認。"
+    ],
+    "aliases": ""
+  },
+  {
+    "id": "ume",
+    "name": "梅肉ソース",
+    "category": "ソース・タレ・ドレ",
+    "ingredients": [
+      {
+        "name": "梅ペースト",
+        "qty": "500g",
+        "supplier": ""
+      },
+      {
+        "name": "みりん",
+        "qty": "400g",
+        "supplier": ""
+      },
+      {
+        "name": "鰹粉",
+        "qty": "37g",
+        "supplier": ""
+      }
+    ],
+    "steps": [],
+    "notes": [],
+    "aliases": "梅しそ焼"
+  },
+  {
+    "id": "mentai",
+    "name": "明太マヨ",
+    "category": "ソース・タレ・ドレ",
+    "ingredients": [
+      {
+        "name": "明太子チューブ",
+        "qty": "450g",
+        "supplier": ""
+      },
+      {
+        "name": "マヨネーズ",
+        "qty": "500g",
+        "supplier": ""
+      }
+    ],
+    "steps": [],
+    "notes": [],
+    "aliases": "明太マヨ焼"
+  },
+  {
+    "id": "berry",
+    "name": "ベリーソース",
+    "category": "ソース・タレ・ドレ",
+    "ingredients": [
+      {
+        "name": "ミックスベリー",
+        "qty": "200g",
+        "supplier": ""
+      },
+      {
+        "name": "グラニュー糖",
+        "qty": "80g",
+        "supplier": ""
+      }
+    ],
+    "steps": [],
+    "notes": [],
+    "aliases": ""
+  },
+  {
+    "id": "coffee",
+    "name": "コーヒーソース",
+    "category": "ソース・タレ・ドレ",
+    "ingredients": [
+      {
+        "name": "コーヒー",
+        "qty": "50g",
+        "supplier": ""
+      },
+      {
+        "name": "水",
+        "qty": "200g",
+        "supplier": ""
+      },
+      {
+        "name": "グラニュー糖",
+        "qty": "350g",
+        "supplier": ""
+      }
+    ],
+    "steps": [],
+    "notes": [],
+    "aliases": "アフォガード"
+  },
+  {
+    "id": "tare",
+    "name": "追いタレ",
+    "category": "ソース・タレ・ドレ",
+    "ingredients": [
+      {
+        "name": "丸大豆醤油",
+        "qty": "7本",
+        "supplier": ""
+      },
+      {
+        "name": "ガラ",
+        "qty": "4kg",
+        "supplier": ""
+      },
+      {
+        "name": "ザラメ",
+        "qty": "4kg",
+        "supplier": ""
+      },
+      {
+        "name": "酒",
+        "qty": "550g",
+        "supplier": ""
+      },
+      {
+        "name": "赤ワイン",
+        "qty": "550g",
+        "supplier": ""
+      },
+      {
+        "name": "みりん",
+        "qty": "1.1kg",
+        "supplier": ""
+      }
+    ],
+    "steps": [],
+    "notes": [
+      "丸大豆醤油1本の容量は未記載。"
+    ],
+    "aliases": ""
+  },
+  {
+    "id": "pudding",
+    "name": "プリン",
+    "category": "甘味",
+    "ingredients": [
+      {
+        "name": "牛乳",
+        "qty": "500g",
+        "supplier": ""
+      },
+      {
+        "name": "ほうじ茶葉",
+        "qty": "5g",
+        "supplier": ""
+      },
+      {
+        "name": "プリンミックス（日本食研）",
+        "qty": "100g",
+        "supplier": ""
+      },
+      {
+        "name": "水",
+        "qty": "100g",
+        "supplier": ""
+      }
+    ],
+    "steps": [
+      "牛乳にほうじ茶葉を入れ、沸々するまで加熱して火を止める。",
+      "プリンミックスと水を混ぜる。",
+      "牛乳をザルでこしながら、プリンミックスと合わせる。"
+    ],
+    "notes": [
+      "容器への取り分け・冷却など、以降の手順は未記載。"
+    ],
+    "aliases": "ほうじ茶ブリュレ"
+  },
+  {
+    "id": "cookie-berry",
+    "name": "クッキーベリー",
+    "category": "甘味",
+    "ingredients": [],
+    "steps": [],
+    "notes": [],
+    "aliases": "クッキーベリーアイス"
+  }
+];
+    const RECIPE_CATEGORIES = ["逸品", "鮮物", "揚げ物", "ソース・タレ・ドレ", "甘味"];
+    // 発注メニューとは別に保存し、削除済みの初期レシピも再読み込みで復活させない。
+    function loadPrepRecipes() {
+      const saved = readJson(STORAGE_KEYS.prepRecipes, null);
+      const valid = Array.isArray(saved) && saved.every(item => item && typeof item.id === "string" && typeof item.name === "string" && RECIPE_CATEGORIES.includes(item.category)
+        && Array.isArray(item.ingredients) && item.ingredients.every(ingredient => ingredient && [ingredient.name, ingredient.qty, ingredient.supplier].every(value => typeof value === "string"))
+        && [item.steps, item.notes].every(lines => Array.isArray(lines) && lines.every(line => typeof line === "string")) && typeof item.aliases === "string")
+        && new Set(saved.map(item => item.id)).size === saved.length;
+      return valid ? saved : structuredClone(PREP_RECIPES);
+    }
+    // レシピと同じ料理の別名を照合し、長芋料理も同じメニューとして扱う。
+    function prepOrderNames(recipe) {
+      const aliases = {
+        hinepon: ["親鶏の冷製ひねぽん"], tongue: ["燻製牛タンのレア刺し"], cheese: ["自家製チーズ豆腐"],
+        mousse: ["生ハムのムース"], cucumber: ["きゅうり漬け", "山葵胡瓜", "キュウリ山葵"],
+        "yodare-chicken": ["よだれ鶏"], gizzard: ["砂肝と葱の旨辛和え"],
+        shrimp: ["春巻き", "海老の春巻き"], hamkatsu: ["極厚雲仙ハムカツ"],
+        pudding: ["ほうじ茶ブリュレ"], "cookie-berry": ["クッキーベリーアイス"]
+      };
+      return [recipe.name, ...(aliases[recipe.id] || [])].map(name => normalize(canonicalMenuName(name)));
+    }
+
+    // 初回だけ不足する発注メニューを補い、既存のレシピ・ID・日別の作業を保持する。
+    function migratePrepOrderMenus() {
+      if (readJson(STORAGE_KEYS.prepOrderMenusAdded, false)) return;
+      const categories = { "逸品": "ippin", "鮮物": "fresh", "揚げ物": "fried", "ソース・タレ・ドレ": "sauce", "甘味": "sweet" };
+      const supplierIds = { "村岡": "muraoka", "名畑": "nabata", "西原": "nishihara", "西原商会": "nishihara", "買い出し": "buy", "当日の買い出し": "buy" };
+      prepRecipes.forEach(recipe => {
+        const names = prepOrderNames(recipe);
+        if (state.menus.some(item => names.includes(normalize(canonicalMenuName(item.name))))) return;
+        const pairs = recipe.ingredients.filter(item => normalize(item.name) !== "水").map(item => {
+          let qty = item.qty;
+          if (!qty || /未記載/.test(qty) || (recipe.id === "oyako" && item.name === "三温糖") || (recipe.id === "hinepon" && item.name === "ひねどりもも")) qty = "数量を確認";
+          // 仕入先は原文で指定されたものだけ補う。既存の担当ルールは上書きしない。
+          const exactRule = state.rules.find(rule => normalize(rule.material) === normalize(item.name));
+          if (item.supplier && !exactRule) {
+            let assignee = supplierIds[item.supplier];
+            if (!assignee) {
+              let company = state.companies.find(company => normalize(company.label) === normalize(item.supplier));
+              if (!company) { company = { id: `company-${uid()}`, label: item.supplier }; state.companies.push(company); }
+              assignee = company.id;
+            }
+            upsertMaterialRule(item.name, assignee);
+          }
+          return [item.name, qty];
+        });
+        const added = menu(recipe.name, pairs);
+        added.category = categories[recipe.category] || "ippin";
+        if (recipe.id === "oyako") added.orderNote = "三温糖は原文1kg・別記250gで不一致のため、1回分の量を要確認。";
+        if (recipe.id === "hinepon") added.orderNote = "ひねどりももは原文2kg〜。1回分の量と、フレイバーの発注曜日を要確認。";
+        if (recipe.id === "gorgonzola") added.orderNote = "「魔法」の正式な材料名を要確認。";
+        state.menus.push(added);
+      });
+      save(STORAGE_KEYS.menus, state.menus);
+      save(STORAGE_KEYS.rules, state.rules);
+      save(STORAGE_KEYS.companies, state.companies);
+      save(STORAGE_KEYS.prepOrderMenusAdded, true);
+    }
+
+    let prepRecipes = loadPrepRecipes();
+    let recipeManaging = false;
+    let recipeEditorInitialized = false;
+
+    // 番号と本文を分けて保存し、詳細画面の番号付きリストと二重表示にならないようにする。
+    // 区切りの後に空白を必要とし、行頭の「1.5kg」などの数値は本文として残す。
+    function recipeStepPrefix(line) {
+      return line.match(/^[ \t]*\d+[.．、)](?:[ \t]+|$)/)?.[0] || "";
+    }
+    function parseRecipeSteps(value) {
+      return value.split(/\r?\n/).map(line => line.slice(recipeStepPrefix(line).length).trim()).filter(Boolean);
+    }
+    function recipeStepsForInput(steps) {
+      return steps.length ? steps.map((step, index) => `${index + 1}. ${step.slice(recipeStepPrefix(step).length)}`).join("\n") : "1. ";
+    }
+
+    // 入力後に行番号をそろえるため、スマホの改行・複数行の貼り付けにも対応できる。
+    // 日本語変換中は触らず、途中の行で改行した場合もカーソルを本文の同じ位置に保つ。
+    function numberRecipeStepInput(event) {
+      if (event?.isComposing) return;
+      const input = document.getElementById("recipeStepsInput");
+      const original = input.value;
+      if (!original) return;
+      const lines = original.split("\n");
+      const numbered = lines.map((line, index) => `${index + 1}. ${line.slice(recipeStepPrefix(line).length)}`);
+      const value = numbered.join("\n");
+      if (value === original) return;
+      const cursorAfterNumbering = position => {
+        let oldOffset = 0, newOffset = 0;
+        for (let index = 0; index < lines.length; index++) {
+          if (position <= oldOffset + lines[index].length || index === lines.length - 1) {
+            return newOffset + `${index + 1}. `.length + Math.max(0, position - oldOffset - recipeStepPrefix(lines[index]).length);
+          }
+          oldOffset += lines[index].length + 1;
+          newOffset += numbered[index].length + 1;
+        }
+      };
+      const start = cursorAfterNumbering(input.selectionStart ?? original.length);
+      const end = cursorAfterNumbering(input.selectionEnd ?? original.length);
+      input.value = value;
+      input.setSelectionRange(start, end);
+    }
+
+    // 空の番号行はBackspaceで戻れるようにし、番号の自動補完で削除操作を妨げない。
+    function removeEmptyRecipeStep(event) {
+      if (event.isComposing || event.inputType !== "deleteContentBackward") return;
+      const input = document.getElementById("recipeStepsInput");
+      const cursor = input.selectionStart;
+      if (cursor !== input.selectionEnd) return;
+      const start = input.value.lastIndexOf("\n", cursor - 1) + 1;
+      const nextBreak = input.value.indexOf("\n", cursor);
+      const end = nextBreak < 0 ? input.value.length : nextBreak;
+      const line = input.value.slice(start, end);
+      const prefix = recipeStepPrefix(line);
+      if (!prefix || line.slice(prefix.length).trim() || cursor < start + prefix.length) return;
+      event.preventDefault();
+      const removeStart = start ? start - 1 : 0;
+      const removeEnd = start ? end : end < input.value.length ? end + 1 : end;
+      input.value = input.value.slice(0, removeStart) + input.value.slice(removeEnd);
+      input.setSelectionRange(removeStart, removeStart);
+      numberRecipeStepInput();
+    }
+
+
+    // 材料は行ごとに入力。発注用フォームとクラスを分け、互いの保存処理に混入させない。
+    function addRecipeIngredient(item = {}) {
+      const row = document.createElement("div");
+      row.className = "recipe-edit-material";
+      row.innerHTML = `<label>材料名<input class="recipe-ing-name" type="text" value="${escapeHtml(item.name || "")}" placeholder="例：豆乳" /></label>
+        <label>分量<input class="recipe-ing-qty" type="text" value="${escapeHtml(item.qty || "")}" placeholder="例：400g、適量" /></label>
+        <label>発注先（任意）<input class="recipe-ing-supplier" type="text" value="${escapeHtml(item.supplier || "")}" placeholder="例：村岡" /></label>
+        <button class="tiny-btn danger-btn recipe-ing-remove" type="button">材料を削除</button>`;
+      row.querySelector(".recipe-ing-remove").addEventListener("click", () => row.remove());
+      document.getElementById("recipeIngredientRows").appendChild(row);
+    }
+
+    // 新規作成・既存編集で同じフォームを使い、未確認の材料や手順は空欄でも保存できる。
+    function editPrepRecipe(id = null) {
+      const recipe = prepRecipes.find(item => item.id === id);
+      document.getElementById("recipeEditId").value = recipe?.id || "";
+      document.getElementById("recipeFormTitle").textContent = recipe ? "仕込みを編集" : "仕込みを追加";
+      document.getElementById("recipeNameInput").value = recipe?.name || "";
+      document.getElementById("recipeCategoryInput").value = recipe?.category || RECIPE_CATEGORIES[0];
+      document.getElementById("recipeStepsInput").value = recipeStepsForInput(recipe?.steps || []);
+      document.getElementById("recipeNotesInput").value = recipe?.notes.join("\n") || "";
+      document.getElementById("recipeFormError").textContent = "";
+      document.getElementById("recipeIngredientRows").innerHTML = "";
+      (recipe?.ingredients.length ? recipe.ingredients : [{}]).forEach(addRecipeIngredient);
+      recipeManaging = true;
+      recipeEditorInitialized = true;
+      renderRecipes();
+      document.getElementById("recipeNameInput").focus();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // 保存に成功したときだけ表示用データも置き換え、保存失敗時は入力を残す。
+    function persistPrepRecipes(next) {
+      try {
+        save(STORAGE_KEYS.prepRecipes, next);
+        prepRecipes = next;
+        return true;
+      } catch (error) {
+        document.getElementById("recipeFormError").textContent = "保存できませんでした。ブラウザの保存容量などを確認して、もう一度お試しください。";
+        return false;
+      }
+    }
+
+    // 改行を手順の区切りとし、既存ID・別名を保ちながら追加または更新する。
+    function savePrepRecipe() {
+      const error = document.getElementById("recipeFormError");
+      error.textContent = "";
+      const id = document.getElementById("recipeEditId").value;
+      const existing = prepRecipes.find(item => item.id === id);
+      const name = document.getElementById("recipeNameInput").value.trim();
+      const category = document.getElementById("recipeCategoryInput").value;
+      if (!name) { error.textContent = "料理名・仕込み名を入力してください。"; return; }
+      if (!RECIPE_CATEGORIES.includes(category)) { error.textContent = "分類を選んでください。"; return; }
+      if (prepRecipes.some(item => item.id !== id && recipeSearchKey(item.name) === recipeSearchKey(name))) {
+        error.textContent = "同じ名前の仕込みが登録されています。一覧から編集してください。"; return;
+      }
+      const ingredients = Array.from(document.getElementById("recipeIngredientRows").children).map(row => ({
+        name: row.querySelector(".recipe-ing-name").value.trim(),
+        qty: row.querySelector(".recipe-ing-qty").value.trim(),
+        supplier: row.querySelector(".recipe-ing-supplier").value.trim()
+      })).filter(item => item.name || item.qty || item.supplier);
+      if (ingredients.some(item => !item.name)) { error.textContent = "分量や発注先を入力した行には、材料名も入力してください。"; return; }
+      ingredients.forEach(item => { if (!item.qty) item.qty = "数量未記載"; });
+      const lines = value => value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const recipe = { id: existing?.id || `recipe-${uid()}`, name, category, ingredients,
+        steps: parseRecipeSteps(document.getElementById("recipeStepsInput").value), notes: lines(document.getElementById("recipeNotesInput").value), aliases: existing?.aliases || "" };
+      const next = existing ? prepRecipes.map(item => item.id === id ? recipe : item) : [...prepRecipes, recipe];
+      if (!persistPrepRecipes(next)) return;
+      editPrepRecipe(recipe.id);
+      toast("仕込みを保存しました");
+    }
+
+    // 料理名を示して削除確認し、キャンセル時は記録を変更しない。
+    async function deletePrepRecipe(id) {
+      const recipe = prepRecipes.find(item => item.id === id);
+      if (!recipe || !await askConfirm("仕込みを削除", `「${recipe.name}」のレシピを削除しますか？`)) return;
+      if (!persistPrepRecipes(prepRecipes.filter(item => item.id !== id))) return;
+      if (selectedRecipeId === id) selectedRecipeId = null;
+      if (document.getElementById("recipeEditId").value === id) editPrepRecipe();
+      else renderRecipes();
+      toast("仕込みを削除しました");
+    }
+
+    // 閲覧と同じ分類で編集一覧を作る。管理画面の再描画では入力中のフォームを消さない。
+    function renderPrepRecipeManager() {
+      const list = document.getElementById("recipeManageList");
+      list.innerHTML = RECIPE_CATEGORIES.map(category => {
+        const items = prepRecipes.filter(item => item.category === category);
+        return items.length ? `<div class="recipe-group">${category === "ソース・タレ・ドレ" ? `<details ${sauceFoldAttributes("recipeManage", false)}><summary>${escapeHtml(category)}<span class="sauce-count">${items.length}件</span></summary>` : `<h3>${escapeHtml(category)}</h3>`}${items.map(item => `<div class="panel recipe-admin-item"><strong>${escapeHtml(item.name)}</strong><div class="recipe-admin-actions"><button class="tiny-btn" type="button" data-edit-recipe="${escapeHtml(item.id)}">編集</button><button class="tiny-btn danger-btn" type="button" data-delete-recipe="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}を削除">削除</button></div></div>`).join("")}${category === "ソース・タレ・ドレ" ? "</details>" : ""}</div>` : "";
+      }).join("") || '<div class="panel recipe-intro">仕込みはまだありません。上のフォームから追加できます。</div>';
+      bindSauceFolds(list);
+      list.querySelectorAll("[data-edit-recipe]").forEach(button => button.addEventListener("click", () => editPrepRecipe(button.dataset.editRecipe)));
+      list.querySelectorAll("[data-delete-recipe]").forEach(button => button.addEventListener("click", () => deletePrepRecipe(button.dataset.deleteRecipe)));
+    }
+
+    let selectedRecipeId = null;
+
+    // 表記ゆれのある名前・材料でも探せるよう、検索時だけ文字をそろえる。
+    function recipeSearchKey(value) {
+      return String(value).normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g, char => String.fromCharCode(char.charCodeAt(0) - 0x60)).replace(/\s/g, "");
+    }
+
+    // 一覧と詳細を切り替える。手順が届いていないレシピは未記載と表示する。
+    function renderRecipes() {
+      document.getElementById("recipeManager").hidden = !recipeManaging;
+      document.getElementById("toRecipes").classList.toggle("active", !recipeManaging);
+      document.getElementById("toRecipes").setAttribute("aria-pressed", String(!recipeManaging));
+      document.getElementById("recipeManageBtn").classList.toggle("active", recipeManaging);
+      document.getElementById("recipeManageBtn").setAttribute("aria-pressed", String(recipeManaging));
+      if (recipeManaging) {
+        document.getElementById("recipeBrowse").hidden = true;
+        document.getElementById("recipeDetail").hidden = true;
+        renderPrepRecipeManager();
+        return;
+      }
+      const current = prepRecipes.find(recipe => recipe.id === selectedRecipeId);
+      document.getElementById("recipeBrowse").hidden = Boolean(current);
+      const detail = document.getElementById("recipeDetail");
+      detail.hidden = !current;
+      if (current) {
+        detail.innerHTML = `<article class="panel recipe-detail">
+          <button class="tiny-btn" id="recipeBackBtn" type="button">← 仕込み一覧へ</button>
+          <h2 id="recipeHeading" tabindex="-1">${escapeHtml(current.name)}</h2>
+          <h3>材料</h3>${current.ingredients.length ? `<dl class="recipe-materials">${current.ingredients.map(item => `<div class="recipe-material-row"><dt>${escapeHtml(item.name)}${item.supplier ? `<small>発注先：${escapeHtml(item.supplier)}</small>` : ""}</dt><dd>${escapeHtml(item.qty)}</dd></div>`).join("")}</dl>` : '<p class="recipe-muted">材料・分量はまだ登録されていません。確認後に追加します。</p>'}
+          <h3>仕込み方</h3>${current.steps.length ? `<ol class="recipe-steps">${current.steps.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol>` : '<p class="recipe-muted">作り方はまだ記載されていません。確認後に追加します。</p>'}
+          ${current.notes.length ? `<aside class="recipe-notes"><strong>確認メモ</strong><ul>${current.notes.map(note => `<li>${escapeHtml(note)}</li>`).join("")}</ul></aside>` : ""}
+        </article>`;
+        document.getElementById("recipeBackBtn").addEventListener("click", () => {
+          const previous = selectedRecipeId;
+          selectedRecipeId = null;
+          renderRecipes();
+          document.querySelector(`[data-recipe-id="${previous}"]`)?.focus();
+        });
+        return;
+      }
+      detail.innerHTML = "";
+      const query = recipeSearchKey(document.getElementById("recipeSearch").value);
+      const matches = prepRecipes.filter(recipe => recipeSearchKey([recipe.name, recipe.category, recipe.aliases, ...recipe.ingredients.map(item => item.name)].join(" ")).includes(query));
+      document.getElementById("recipeResultCount").textContent = `${matches.length}件の仕込み`;
+      const list = document.getElementById("recipeList");
+      list.innerHTML = RECIPE_CATEGORIES.map(category => {
+        const items = matches.filter(recipe => recipe.category === category);
+        return items.length ? `<div class="recipe-group">${category === "ソース・タレ・ドレ" ? `<details ${sauceFoldAttributes("recipes", Boolean(query))}><summary>${escapeHtml(category)}<span class="sauce-count">${items.length}件</span></summary>` : `<h3>${escapeHtml(category)}</h3>`}${items.map(recipe => `<button class="recipe-card" type="button" data-recipe-id="${recipe.id}" aria-label="${escapeHtml(recipe.name)}の材料と仕込み方を開く"><span><strong>${escapeHtml(recipe.name)}</strong></span><span aria-hidden="true">›</span></button>`).join("")}${category === "ソース・タレ・ドレ" ? "</details>" : ""}</div>` : "";
+      }).join("") || '<div class="panel recipe-intro">該当する仕込みがありません。別の名前や材料で探してください。</div>';
+      bindSauceFolds(list);
+      list.querySelectorAll("[data-recipe-id]").forEach(button => button.addEventListener("click", () => {
+        selectedRecipeId = button.dataset.recipeId;
+        renderRecipes();
+        document.getElementById("recipeHeading").focus();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }));
     }
 
     // アプリ名と、現在の画面に合わせた背景・外枠の見た目を反映する。
@@ -2481,10 +3781,12 @@
       appRoot?.classList.toggle("home-mode", state.activeScreen === "home");
       appRoot?.classList.toggle("visual-bg-mode", VALID_SCREENS.includes(state.activeScreen));
       appRoot?.classList.toggle("bird-mode", state.activeScreen === "bird");
+      appRoot?.classList.toggle("recipes-mode", state.activeScreen === "recipes");
     }
 
     // 現在の画面だけにactiveクラスを付け、表示対象を切り替える。
     function applyScreenVisibility() {
+      document.getElementById("recipeScreen").classList.toggle("active", state.activeScreen === "recipes");
       document.getElementById("homeScreen").classList.toggle("active", state.activeScreen === "home");
       document.getElementById("orderScreen").classList.toggle("active", state.activeScreen === "order");
       document.getElementById("birdOrderScreen").classList.toggle("active", state.activeScreen === "bird");
@@ -2499,6 +3801,7 @@
       renderTabs();
       renderOrder();
       renderBirdOrder();
+      renderRecipes();
       renderManage();
       renderAgent();
       renderNav();
@@ -2519,7 +3822,7 @@
       });
     }
 
-    // 鍋料理は台数、その他は仕込み倍率を表示する。人数と台数の取り違えを防ぐ。
+    // コースと指定の3品だけ数量を表示し、他の料理は選択と確認メモだけにする。
     function renderMenuSelection() {
       const box = document.getElementById("menuSelection");
       const selected = selectedMenuIds();
@@ -2549,7 +3852,7 @@
         </div>
         ${groupedMenus().map(group => `
           <section class="panel selector-panel" data-menu-category="${group.id}" aria-label="${group.label}">
-            <h3 class="menu-category-heading">${group.label}</h3>
+            ${group.id === "sauce" ? `<details ${sauceFoldAttributes("order")}> <summary>${group.label}<span class="sauce-count">${group.menus.length}件</span></summary>` : `<h3 class="menu-category-heading">${group.label}</h3>`}
             ${group.id === "course" ? `<div class="course-guide">${COURSE_SERVING_GUIDE}。<br>${COURSE_SEATING_GUIDE}</div>` : ""}
             <div class="menu-options">
             ${group.menus.map(menuItem => {
@@ -2559,6 +3862,8 @@
               const ingredientsPending = !menuItem.ingredients.length;
               const quantityPending = menuItem.ingredients.map(ingredient => ingredientQuantity(ingredient)).filter(qty => qty.includes("確認"));
               const stoveCourse = stoveCourseForMenu(menuItem);
+              const noQuantityInput = !menuAllowsQuantityControl(menuItem);
+              const instruction = menuInlineInstruction(menuItem);
               const servingNote = stoveCourse
                 ? `<span class="serving-note">現在${multiplier}台分</span>`
                 : "";
@@ -2567,23 +3872,23 @@
                   <input type="checkbox" class="menu-select" data-menu="${menuItem.id}" ${checked || autoSelected ? "checked" : ""} ${autoSelected ? "disabled" : ""} />
                   <span class="menu-option-text">
                     <span class="menu-option-name">${escapeHtml(menuItem.name)}${servingNote}</span>
-                    ${stoveCourse ? `<span class="menu-option-detail">コンロ1台分が基準／最大${stoveCourse.guestsPerStove}人まで</span>` : ""}
-                    ${ingredientsPending ? `<span class="menu-option-detail">材料未確認（後日追加）${menuItem.defaultAssignee ? `／発注先：${escapeHtml(assigneeById(menuItem.defaultAssignee).label)}` : ""}</span>` : quantityPending.length ? `<span class="menu-option-detail">${escapeHtml([...new Set(quantityPending)].join("／"))}</span>` : ""}
-                    ${autoSelected ? `<span class="menu-option-detail">自動追加</span>` : ""}
+                    ${(checked || autoSelected) && instruction ? `<span class="menu-prep-instruction">${escapeHtml(instruction)}</span>` : ""}
                   </span>
-                  <span class="menu-stepper ${checked || autoSelected ? "" : "disabled"}" aria-label="${stoveCourse ? "コンロの台数" : "仕込み数量"}">
+                  ${noQuantityInput ? "" : `<span class="menu-stepper ${checked || autoSelected ? "" : "disabled"}" aria-label="${stoveCourse ? "コンロの台数" : "仕込み数量"}">
                     <button class="stepper-btn" type="button" data-step-menu="${menuItem.id}" data-step="-1" aria-label="${stoveCourse ? "台数を1台減らす" : "仕込み数量を減らす"}" ${ingredientsPending ? "disabled" : ""}>-</button>
                     <span class="stepper-count">${multiplier}${stoveCourse ? "台" : ""}</span>
                     <button class="stepper-btn" type="button" data-step-menu="${menuItem.id}" data-step="1" aria-label="${stoveCourse ? "台数を1台増やす" : "仕込み数量を増やす"}" ${ingredientsPending ? "disabled" : ""}>+</button>
-                  </span>
+                  </span>`}
                 </label>
               `;
             }).join("")}
             </div>
-          </section>
+          ${group.id === "sauce" ? "</details>" : ""}
+        </section>
         `).join("")}
       `;
 
+      bindSauceFolds(box);
       box.querySelectorAll(".menu-select").forEach(input => {
         input.addEventListener("change", () => {
           toggleMenuSelection(input.dataset.menu, input.checked);
@@ -2608,6 +3913,7 @@
 
     // 曜日の注意事項、選択メニュー、担当先別材料、チェック件数を表示する。
     function renderOrder() {
+      renderOrderJumpButton();
       const alerts = document.getElementById("orderAlerts");
       const list = document.getElementById("taskList");
       const menuSelection = document.getElementById("menuSelection");
@@ -2635,55 +3941,50 @@
       if (twoDayLabels.length) {
         alerts.innerHTML += `<div class="alert"><span>⚠️</span><span>本日は、【${escapeHtml(twoDayLabels.join("・"))}】が2日分発注です！</span></div>`;
       }
-      const tebaMenu = menuByName("手羽唐");
-      if (tebaMenu && selectedMenusSet.has(tebaMenu.id)) {
-        alerts.innerHTML += `<div class="alert"><span>⚠️</span><span>手羽唐: 上新粉と小麦粉の在庫確認をしてください</span></div>`;
-      }
-      const cheeseMenu = menuByName("チーズ豆腐");
-      if (cheeseMenu && selectedMenusSet.has(cheeseMenu.id)) {
-        alerts.innerHTML += `<div class="notice">チーズ豆腐の原材料は、当日の買い出しリストへ自動追加しています</div>`;
-      }
+      // 上の案内は曜日・業者スケジュールに絞り、料理ごとの補足はここに並べない。
       const pendingNames = pendingMenuNames();
-      if (pendingNames.length) {
-        alerts.innerHTML += `<div class="alert"><span>⚠️</span><span>${escapeHtml(pendingNames.join("・"))}は材料未確認です。分かり次第、メニュー管理から材料と数量を追加してください。</span></div>`;
-      }
-      if (!selected.length) {
-        alerts.innerHTML += `<div class="notice">まず仕込み・料理名を選択してください。選んだメニューの材料だけを発注リストに表示します</div>`;
-      }
       if (day.vendors.length === 0) {
-        alerts.innerHTML += `<div class="notice">本日の業者発注はありません。買い出し・店長連絡のみ確認してください</div>`;
+        alerts.innerHTML += `<div class="notice">本日は業者発注がありません。</div>`;
+      } else {
+        const unavailable = BASE_VENDOR_IDS.filter(id => !day.vendors.includes(id)).map(id => assigneeById(id).label.replace("（びっぐえっぐ）", ""));
+        if (unavailable.length) alerts.innerHTML += `<div class="notice">本日の発注不可：${escapeHtml(unavailable.join("・"))}</div>`;
       }
 
       const groups = visibleGroups();
-      const allItems = groups.flatMap(group => group.assignee === "buy" ? [] : group.items);
+      const allItems = groups.flatMap(group => ["buy", "stock"].includes(group.assignee) ? [] : group.items);
       const done = allItems.filter(item => isChecked(state.selectedDate, item.id)).length;
       const total = allItems.length;
-      document.getElementById("statusMsg").textContent = total ? `${done} / ${total} 確認済み` : "";
+      const stockItems = groups.find(group => group.assignee === "stock")?.items || [];
+      const missingCount = stockItems.filter(item => isStockMissing(state.selectedDate, item.id)).length;
+      document.getElementById("statusMsg").textContent = [stockItems.length ? `在庫なし ${missingCount}件` : "", total ? `${done} / ${total} 確認済み` : ""].filter(Boolean).join(" ／ ");
 
       if (groups.length === 0) {
+        const preparationOnly = selected.length > 0 && state.menus.filter(item => selectedMenusSet.has(item.id)).every(item => item.preparationInstruction && !item.ingredients.length);
+        if (preparationOnly) { list.innerHTML = ""; return; }
         list.innerHTML = `<div class="panel empty">${pendingNames.length ? "材料未確認のメニューがあります。材料を登録するまで発注内容は確定できません" : selected.length ? "選択したメニューで本日発注する項目はありません" : "上の一覧から仕込み・料理を選択してください"}</div>`;
         return;
       }
 
       list.innerHTML = groups.map(group => {
         const isBuyGroup = group.assignee === "buy";
-        const checkedCount = isBuyGroup ? 0 : group.items.filter(item => isChecked(state.selectedDate, item.id)).length;
+        const isStockGroup = group.assignee === "stock";
+        const checkedCount = isBuyGroup ? 0 : group.items.filter(item => isStockGroup ? isStockMissing(state.selectedDate, item.id) : isChecked(state.selectedDate, item.id)).length;
         const totalCount = group.items.length;
         const twoBadge = day.twoDay.includes(group.assignee) ? `<span class="badge two">2日分</span>` : "";
-        const subText = isBuyGroup ? `${totalCount}件` : `${checkedCount} / ${totalCount} 完了`;
+        const subText = isStockGroup ? `${checkedCount} / ${totalCount} 在庫なし` : isBuyGroup ? `${totalCount}件` : `${checkedCount} / ${totalCount} 完了`;
         const body = group.items.length ? `
           ${group.assignee === "egg" ? `<div class="script">電話帳 ➔ びっくえっぐ ➔ 外線。お疲れ様です。きばり屋です。卵の発注をお願いします。数量は本日の必要数に合わせて確認してください。</div>` : ""}
           ${group.items.map(item => itemRow(item, group.assignee)).join("")}
         ` : `<div class="empty">登録材料なし</div>`;
         return `
-          <article class="accordion open" data-group="${group.assignee}">
+          <article class="accordion open" data-group="${group.assignee}" id="order-group-${escapeHtml(group.assignee)}" tabindex="-1">
             <div class="acc-head">
               <span class="acc-main">
                 <span class="group-icon ${group.meta.cls}">${group.meta.icon}</span>
                 <span>
                   <span class="acc-title">${escapeHtml(group.meta.label)}</span>
                   <span class="acc-sub">${subText}</span>
-                  <span class="badge-row">${twoBadge}${!isBuyGroup && checkedCount === totalCount && totalCount ? `<span class="badge done">完了</span>` : ""}</span>
+                  <span class="badge-row">${twoBadge}${!isBuyGroup && !isStockGroup && checkedCount === totalCount && totalCount ? `<span class="badge done">完了</span>` : ""}</span>
                 </span>
               </span>
             </div>
@@ -2692,6 +3993,14 @@
         `;
       }).join("");
 
+      list.querySelectorAll(".stock-missing-check").forEach(input => {
+        input.addEventListener("change", () => {
+          const itemId = input.dataset.stockItem;
+          setStockMissing(state.selectedDate, itemId, input.checked);
+          renderOrder();
+          Array.from(list.querySelectorAll(".stock-missing-check")).find(item => item.dataset.stockItem === itemId)?.focus();
+        });
+      });
       list.querySelectorAll(".check").forEach(input => {
         input.addEventListener("change", () => {
           setChecked(state.selectedDate, input.dataset.item, input.checked);
@@ -2870,6 +4179,13 @@
 
     // 材料1件のHTMLを作る（買い出しは表示のみ、その他はチェック欄付き）。
     function itemRow(item, assignee) {
+      if (assignee === "stock") {
+        const missing = isStockMissing(state.selectedDate, item.id);
+        return `<div class="stock-row"><label class="item-row">
+          <input class="stock-missing-check" type="checkbox" data-stock-item="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}の在庫なし" ${missing ? "checked" : ""} />
+          <span><span class="item-name">${escapeHtml(item.name)}</span><span class="item-detail">${escapeHtml(itemSummary(item))}</span></span>
+        </label></div>`;
+      }
       if (assignee === "buy") {
         return `
           <div class="item-row display-only">
@@ -3098,6 +4414,9 @@
         name,
         category,
         ...(existingMenu?.defaultAssignee ? { defaultAssignee: existingMenu.defaultAssignee } : {}),
+        ...(existingMenu?.orderNote ? { orderNote: existingMenu.orderNote } : {}),
+        ...(existingMenu?.preparationInstruction ? { preparationInstruction: existingMenu.preparationInstruction } : {}),
+        ...(existingMenu?.stockMaterials ? { stockMaterials: existingMenu.stockMaterials } : {}),
         ingredients: ingredients.map(item => ({ id: item.id, name: item.name, qty: item.qty }))
       };
       const index = state.menus.findIndex(item => item.id === id);
@@ -3202,7 +4521,7 @@
       }
       box.innerHTML = groupedMenus().map(group => `
         <section class="panel selector-panel manage-menu-category" data-menu-category="${group.id}">
-          <h3 class="menu-category-heading">${group.label}</h3>
+          ${group.id === "sauce" ? `<details ${sauceFoldAttributes("orderManage")}> <summary>${group.label}<span class="sauce-count">${group.menus.length}件</span></summary>` : `<h3 class="menu-category-heading">${group.label}</h3>`}
           ${group.id === "course" ? `<p class="course-guide">${COURSE_SERVING_GUIDE}。${COURSE_SEATING_GUIDE}材料・数量はコンロ1台分です。</p>` : ""}
           ${group.menus.map(item => `
         <article class="menu-card ${state.selectedManageMenus.includes(item.id) ? "selected" : ""}">
@@ -3225,13 +4544,15 @@
               const assignee = ruleForIngredient(ing.name);
               const assigneeLabel = assigneeById(assignee).label;
               const qty = ingredientQuantity(ing);
-              return `<span class="badge">${escapeHtml(ing.name)}${qty ? ` ${escapeHtml(qty)}` : ""} / ${escapeHtml(assigneeLabel)}</span>`;
+              return `<span class="badge">${escapeHtml(ing.name)}${qty ? ` ${escapeHtml(qty)}` : ""} / ${ingredientNeedsStockCheck(item, ing) ? "在庫確認・不足時：" : ""}${escapeHtml(assigneeLabel)}</span>`;
             }).join("")}
           </div>
         </article>
           `).join("")}
+        ${group.id === "sauce" ? "</details>" : ""}
         </section>
       `).join("");
+      bindSauceFolds(box);
       box.querySelectorAll("[data-toggle-menu]").forEach(btn => btn.addEventListener("click", () => {
         const card = btn.closest(".menu-card");
         const details = card.querySelector(".chips");
@@ -3541,15 +4862,14 @@
       setAgentAnswer(`${courseName} コンロ${multiplier}台分`, `${calculation}\n${COURSE_SERVING_GUIDE}。登録材料はコンロ1台分を基準にしています。\n\n${lines}\n\n提供台数を確認のうえ、発注画面の${courseName}に指定の台数を入力してください。`);
     }
 
-    // リーフの未使用在庫について、入力キーワードから仕込み倍率を案内する。
+    // リーフの在庫を確認し、現在選んでいる倍率分から不足する材料を案内する。
     function answerLeafInventoryQuestion(text) {
-      const t = normalize(text);
-      const hasWholeStock = t.includes("ある") || t.includes("あり") || t.includes("1個") || t.includes("一個");
-      const multiplier = hasWholeStock ? 1 : 2;
-      setAgentAnswer("リーフ（サラダ）の倍率判断", hasWholeStock
-        ? "メイン冷蔵庫以外に未使用がまるまる1個あるなら、リーフ（サラダ）は1倍でよさそうです。\n発注画面でリーフ（サラダ）の数量を1にしてください。"
-        : "未使用在庫がない、または在庫が少ない・未確認なら、安全策でリーフ（サラダ）は2倍がよさそうです。\n発注画面でリーフ（サラダ）の数量を2にしてください。");
+      const leaf = menuByName("リーフ（サラダ）");
+      const multiplier = leaf ? effectiveMenuMultiplier(leaf) : 1;
+      setAgentAnswer("リーフ（サラダ）の在庫確認", `現在は${multiplier}倍分で計算します。\n未使用在庫を確認し、必要な仕込み量に合わせて倍率を調整してください。発注リストは選んだ倍率で計算します。`);
     }
+
+
 
     // 入力された卵在庫の表現に応じ、定めた発注目安の7kgまたは5kgを案内する。
     function answerEggInventoryQuestion(text) {
@@ -3633,8 +4953,10 @@
         return;
       }
 
-      let decision = "結論: 発注候補として確認してください。";
-      let compareLine = "登録数量と在庫数の単位が合わないため、数値だけでの断定はできません。";
+      const stockOnly = usages.length > 0 && usages.every(usage => state.menus.some(item => item.name === usage.menu
+        && item.ingredients.some(ingredient => normalize(ingredient.name) === normalize(material) && ingredientNeedsStockCheck(item, ingredient))));
+      let decision = stockOnly ? "結論: まず在庫を確認し、不足分だけ発注してください。" : "結論: 発注候補として確認してください。";
+      let compareLine = stockOnly && !stock ? "登録量は仕込み使用量です。現在庫を確認してから、不足する量を判断してください。" : "登録数量と在庫数の単位が合わないため、数値だけでの断定はできません。";
 
       if (stock) {
         // 入力した在庫と単位が一致する登録数量だけを集計する。
@@ -3829,6 +5151,7 @@
 
     // 現在の画面に対応する下部ナビゲーションを選択表示にする。
     function renderNav() {
+      renderOrderJumpButton();
       document.getElementById("toOrder").classList.toggle("active", ["order", "bird"].includes(state.activeScreen));
       document.getElementById("toAgent").classList.toggle("active", state.activeScreen === "agent");
       document.getElementById("toManage").classList.toggle("active", state.activeScreen === "manage");
@@ -3883,7 +5206,7 @@
 
     // 曜日選択を解除して日付を今日に戻し、ホーム画面を表示する。
     function goInitialOrderScreen() {
-      if (state.activeScreen === "bird") {
+      if (["bird", "recipes"].includes(state.activeScreen)) {
         switchScreen("home");
         render();
         return;
@@ -3927,6 +5250,8 @@
       Object.keys(state.checks).forEach(key => {
         if (key.startsWith(prefix)) delete state.checks[key];
       });
+      Object.keys(state.stockMissing).forEach(key => { if (key.startsWith(prefix)) delete state.stockMissing[key]; });
+      save(STORAGE_KEYS.stockMissing, state.stockMissing);
       document.querySelectorAll("#taskList .check").forEach(input => {
         delete state.checks[checkKey(state.selectedDate, input.dataset.item)];
         input.checked = false;
@@ -3946,6 +5271,8 @@
       Object.keys(state.checks).forEach(key => {
         if (key.startsWith(prefix)) delete state.checks[key];
       });
+      Object.keys(state.stockMissing).forEach(key => { if (key.startsWith(prefix)) delete state.stockMissing[key]; });
+      save(STORAGE_KEYS.stockMissing, state.stockMissing);
       delete state.selectedMenus[date];
       delete state.menuMultipliers[date];
       save(STORAGE_KEYS.checks, state.checks);
@@ -3997,9 +5324,42 @@
       }
     });
     // 画面下部のタブで発注・相談・メニュー管理を切り替える。
+    document.getElementById("jumpOrderListBtn").addEventListener("click", jumpToOrderList);
     document.getElementById("toOrder").addEventListener("click", () => switchScreen("order"));
     document.getElementById("toAgent").addEventListener("click", () => switchScreen("agent"));
     document.getElementById("toManage").addEventListener("click", () => switchScreen("manage"));
+
+    // レシピ画面の入口・検索・ホーム復帰。発注の選択や数量は変更しない。
+    document.getElementById("openRecipesCard").addEventListener("click", () => {
+      selectedRecipeId = null;
+      recipeManaging = false;
+      switchScreen("recipes");
+      renderRecipes();
+    });
+    document.getElementById("recipesHomeBtn").addEventListener("click", () => switchScreen("home"));
+    document.getElementById("recipeSearch").addEventListener("input", renderRecipes);
+
+    // 管理の入口と保存操作。保存データは閲覧一覧・検索にも即座に反映する。
+    document.getElementById("recipeCategoryInput").innerHTML = RECIPE_CATEGORIES.map(category => `<option value="${category}">${category}</option>`).join("");
+    document.getElementById("recipeManageBtn").addEventListener("click", () => {
+      if (recipeManaging) return;
+      if (!recipeEditorInitialized) { editPrepRecipe(); return; }
+      recipeManaging = true;
+      renderRecipes();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    document.getElementById("toRecipes").addEventListener("click", () => {
+      recipeManaging = false;
+      selectedRecipeId = null;
+      renderRecipes();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    document.getElementById("newRecipeBtn").addEventListener("click", () => editPrepRecipe());
+    document.getElementById("addRecipeIngredientBtn").addEventListener("click", () => addRecipeIngredient());
+    document.getElementById("saveRecipeBtn").addEventListener("click", savePrepRecipe);
+    document.getElementById("recipeStepsInput").addEventListener("input", numberRecipeStepInput);
+    document.getElementById("recipeStepsInput").addEventListener("beforeinput", removeEmptyRecipeStep);
+    document.getElementById("recipeStepsInput").addEventListener("compositionend", numberRecipeStepInput);
 
     // 【起動処理】URL共有データの取り込み、旧データの補正、初回描画の順に実行する。
     const importedSharedData = applySharedDataFromUrl();

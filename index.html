@@ -99,6 +99,15 @@
       box-shadow: 0 0 36px rgba(0,0,0,.18);
     }
 
+    /* 鳥発注の骨組みでは、料理用の相談・管理タブを混在させず専用の戻るボタンを使う。 */
+    .app.bird-mode {
+      padding-bottom: calc(env(safe-area-inset-bottom) + 18px);
+    }
+
+    .bird-mode .bottom-nav {
+      display: none;
+    }
+
     /* 背景画像と暗い半透明レイヤーを重ね、文字を読みやすくする。 */
     .app.visual-bg-mode {
       isolation: isolate;
@@ -366,6 +375,25 @@
       font-size: 15px;
       font-weight: 900;
       line-height: 1.25;
+    }
+
+    /* コースの人数・予約席の案内を、通常の補足説明と同じ落ち着いた色で表示する。 */
+    .course-guide {
+      margin: 8px 0 12px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+
+    .menu-category-heading {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .manage-menu-category + .manage-menu-category {
+      margin-top: 20px;
     }
 
     .selector-sub {
@@ -703,6 +731,7 @@
     }
 
     .item-name {
+      display: block;
       font-weight: 900;
       font-size: 15px;
       line-height: 1.35;
@@ -710,6 +739,7 @@
     }
 
     .item-detail {
+      display: block;
       color: var(--muted);
       font-size: 12px;
       line-height: 1.5;
@@ -853,7 +883,7 @@
       font-weight: 800;
     }
 
-    /* kgで扱う材料には入力単位と数量の調整幅を明示する。 */
+    /* 材料ごとの入力単位と、数量を確認する際の案内を表示する。 */
     .ingredient-unit-note {
       grid-column: 1 / -1;
       color: var(--muted);
@@ -1382,8 +1412,8 @@
       <!-- ホーム画面。「発注」カードが発注画面の入口になる。 -->
       <section class="screen active home-screen" id="homeScreen">
         <div class="home-card-grid">
-          <!-- 「鳥発注」は見た目のみのボタンで、現在は遷移先が未実装。 -->
-          <button class="home-card home-card-button labeled-card bird-card" type="button" aria-label="鳥発注">
+          <!-- 鳥発注の専用画面を開く。品目・発注先は料理の発注とは別に扱う。 -->
+          <button class="home-card home-card-button labeled-card bird-card" id="openBirdOrderCard" type="button" aria-label="鳥発注を開く">
             <img src="./assets/button-left.png" alt="鳥発注" width="1314" height="724" />
             <span class="home-card-label">鳥発注</span>
           </button>
@@ -1391,11 +1421,30 @@
             <img src="./assets/button-right.png" alt="発注確認リスト" width="1128" height="694" />
             <span class="home-card-label">発注</span>
           </button>
-          <!-- 「料理」は見た目のみのボタンで、現在は遷移先が未実装。 -->
-          <button class="home-card home-card-button labeled-card food-card" type="button" aria-label="料理">
-            <img src="./assets/button-food.png" alt="料理" width="1048" height="706" />
-            <span class="home-card-label">料理</span>
+          <!-- 「料理・仕込み」は見た目のみのボタンで、現在は遷移先が未実装。 -->
+          <button class="home-card home-card-button labeled-card food-card" type="button" aria-label="料理・仕込み">
+            <img src="./assets/button-food.png" alt="料理・仕込み" width="1048" height="706" />
+            <span class="home-card-label">料理・仕込み</span>
           </button>
+        </div>
+      </section>
+
+      <!-- 鳥発注の骨組み。既存の発注画面と同じ部品を使い、鳥用の品目・記録を分離する。 -->
+      <section class="screen" id="birdOrderScreen">
+        <div class="section-title">
+          <h2>鳥発注</h2>
+          <button class="tiny-btn" id="birdBackHomeBtn" type="button">ホームへ</button>
+        </div>
+        <div class="day-tabs" id="birdDayTabs" aria-label="鳥発注の曜日選択"></div>
+        <div id="birdOrderAlerts"></div>
+        <div id="birdMenuSelection"></div>
+        <div class="panel order-actions">
+          <div class="status-msg" id="birdStatusMsg"></div>
+          <button class="reset-btn" id="resetBirdChecksBtn" type="button" disabled>一括解除</button>
+        </div>
+        <div id="birdTaskList"></div>
+        <div class="panel complete-actions">
+          <button class="primary-btn" id="completeBirdOrderBtn" type="button" disabled>発注完了</button>
         </div>
       </section>
 
@@ -1425,6 +1474,11 @@
           <div class="field">
             <label for="menuName">料理名・仕込み名</label>
             <input id="menuName" type="text" placeholder="例：新メニューのチキン南蛮" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="menuCategory">分類</label>
+            <select id="menuCategory" aria-describedby="menuCategoryHelp"></select>
+            <p class="share-help" id="menuCategoryHelp"></p>
           </div>
           <div class="field">
             <label>必要な材料と数量</label>
@@ -1501,7 +1555,7 @@
           <p class="agent-lead">発注業務について質問してください。このアプリ内の曜日・メニュー・発注会社ルールをもとに回答します。</p>
           <div class="field">
             <label for="agentPromptInput">質問内容</label>
-            <textarea id="agentPromptInput" placeholder="例：水炊き2台分の材料は？&#10;例：すき焼き15名なら何台？&#10;例：レンコンが0.5kgあるけど足りる？"></textarea>
+            <textarea id="agentPromptInput" placeholder="例：8人分だと何台？&#10;例：すき焼き12名なら何台？&#10;例：レンコンが0.5kgあるけど足りる？"></textarea>
           </div>
           <div class="form-actions">
             <button class="ghost-btn" id="resetAgentBtn" type="button">リセット</button>
@@ -1563,11 +1617,48 @@
       activeScreen: "kibariya.activeScreen.v1",
       silkenTofuMigrated: "kibariya.silkenTofuMigrated.v1",
       stoveTofuMigrated: "kibariya.stoveTofuMigrated.v1",
-      kgMaterialsMigrated: "kibariya.kgMaterialsMigrated.v1"
+      kgMaterialsMigrated: "kibariya.kgMaterialsMigrated.v1",
+      singleItemsAdded: "kibariya.singleItemsAdded.v1",
+      menuCategoriesMigrated: "kibariya.menuCategoriesMigrated.v1",
+      birdItems: "kibariya.birdItems.v1",
+      birdOrders: "kibariya.birdOrders.v1",
+      birdSelectedDate: "kibariya.birdSelectedDate.v1"
     };
 
     // 保存された画面名が有効か確認するための一覧。
-    const VALID_SCREENS = ["home", "order", "agent", "manage"];
+    const VALID_SCREENS = ["home", "order", "bird", "agent", "manage"];
+
+    // 鳥用の品目は確認後に追加する。形式は { id, name, qty, supplier } とし、仮の発注情報は入れない。
+    const DEFAULT_BIRD_ITEMS = [];
+
+    // 発注画面と管理画面で共有する分類。新規・不明なメニューは逸品を初期値にする。
+    const MENU_CATEGORIES = [
+      { id: "course", label: "コース" },
+      { id: "garnish", label: "彩り・飾り" },
+      { id: "ippin", label: "逸品" },
+      { id: "grill", label: "焼き野菜" },
+      { id: "fried", label: "揚げ物" }
+    ];
+    const CATEGORY_MENUS = {
+      course: ["水炊き", "すき焼き"],
+      ippin: ["リーフ（サラダ）", "山葵きゅうり", "長芋だし醤油", "生ハムムース", "チーズ豆腐"],
+      grill: ["レンコン", "万願寺とうがらし", "ナス", "ねぎま"],
+      fried: ["ポテトフライ", "手羽唐", "ハムカツ", "春巻き"],
+      garnish: ["ネギカット", "薬味"]
+    };
+    // 名前の整理では材料・数量・IDを変えず、旧メニュー名だけを読み替える。
+    const MENU_NAME_ALIASES = {
+      "リーフ（サラダ）": ["リーフ"],
+      "山葵きゅうり": ["キュウリ山葵", "きゅうり山葵", "山葵キュウリ"],
+      "薬味": ["やくみ（薬味）", "やくみ"],
+      "ポテトフライ": ["その他単品", "その他の単品"],
+      "レンコン": ["れんこん", "蓮根"],
+      "万願寺とうがらし": ["万願寺唐辛子", "万願寺唐がらし", "万願寺"],
+      "ナス": ["なす", "茄子"]
+    };
+    const COURSE_MAX_GUESTS = 6;
+    const COURSE_SERVING_GUIDE = "1台は約4〜6人用（最大6人まで）";
+    const COURSE_SEATING_GUIDE = "提供台数は予約席の配置や各席の人数によって変わります。席の状況を確認し、スタッフと相談して決めてください。";
 
     // 担当先ごとのID、表示名、並び順、アイコンと色の設定。
     const ASSIGNEES = [
@@ -1589,7 +1680,7 @@
 
     // 初回利用時に使う、材料名と発注先の対応ルール。
     const DEFAULT_RULES = [
-      ...["キャベツ","えのき","春菊","白菜","白ネギ","舞茸","サニーレタス","水菜","赤パプ","黄パプ","緑かいわれ","桜かいわれ","茗荷","細ネギ","長ネギ","きゅうり","長芋","絹豆腐","万願寺とうがらし","レンコン"].map(material => ({ id: uid(), material, assignee: "muraoka" })),
+      ...["キャベツ","えのき","春菊","白菜","白ネギ","舞茸","サニーレタス","水菜","赤パプ","黄パプ","緑かいわれ","桜かいわれ","茗荷","細ネギ","長ネギ","きゅうり","長芋","絹豆腐","万願寺とうがらし","レンコン","ナス"].map(material => ({ id: uid(), material, assignee: "muraoka" })),
       ...["豆腐","クリームチーズ","豆乳","やくみみそ","上新粉","小麦粉"].map(material => ({ id: uid(), material, assignee: "nabata" })),
       ...["うんぜんはむ","えび","ポテト"].map(material => ({ id: uid(), material, assignee: "nishihara" })),
       ...["コーラ","ジンジャエール","レモンサワー","ビールの生樽"].map(material => ({ id: uid(), material, assignee: "rikaman" })),
@@ -1599,27 +1690,36 @@
       { id: uid(), material: "しいたけ", assignee: "muraoka" }
     ];
 
+    // 追加単品の初期データ。材料・必要量が未確認のものは空欄で保持する。
+    const ADDITIONAL_SINGLE_ITEMS = [
+      { name: "生ハムムース", pairs: [] },
+      { name: "万願寺とうがらし", pairs: [["万願寺とうがらし", ""]] },
+      { name: "レンコン", pairs: [["レンコン", ""]] },
+      { name: "ナス", pairs: [["ナス", ""]] }
+    ];
+
     // 初回利用時に登録する料理・仕込みと、その材料・数量。
     const DEFAULT_MENUS = [
       menu("水炊き", [["キャベツ","1/4玉"],["えのき","1/2袋"],["春菊","1"],["絹豆腐","1丁"],["舞茸","1"],["しらたき","1個"],["油揚げ","1枚"]]),
       menu("すき焼き", [["白菜",""],["白ネギ",""],["舞茸",""],["春菊",""],["糸蒟蒻",""],["焼き豆腐",""]]),
       menu("リーフ（サラダ）", [["サニーレタス","1"],["水菜","1"],["赤パプ","1"],["黄パプ","1"]]),
-      menu("やくみ（薬味）", [["緑かいわれ","3"],["桜かいわれ","2"],["茗荷","3"]]),
+      menu("薬味", [["緑かいわれ","3"],["桜かいわれ","2"],["茗荷","3"]]),
       menu("ねぎま", [["白ネギ","1足で7本"],["長ネギ","10足合わせ"]]),
-      menu("きゅうり山葵", [["きゅうり","10本"]]),
+      menu("山葵きゅうり", [["きゅうり","10本"]]),
       menu("チーズ豆腐", [["クリームチーズ","400g"],["豆乳","400g"],["豆腐","400g"]]),
       menu("長芋だし醤油", [["長芋","1"]]),
-      menu("その他単品", [["ポテト","2"]]),
+      menu("ポテトフライ", [["ポテト","2"]]),
+      ...ADDITIONAL_SINGLE_ITEMS.map(item => menu(item.name, item.pairs, "muraoka")),
       menu("ハムカツ", [["うんぜんはむ","2"]]),
       menu("春巻き", [["えび","1kg"],["しいたけ","6個入りを5"],["やくみみそ","1"]]),
       menu("ネギカット", [["細ネギ","4"]]),
       menu("手羽唐", [["上新粉","在庫確認"],["小麦粉","在庫確認"]])
     ];
 
-    // 鍋料理は登録量をコンロ1台分として扱う。人数の目安は確認できた料理だけに設定する。
+    // 両コースの登録量はコンロ1台分。人数の基準は表示に使い、席を見ずに台数を確定しない。
     const STOVE_COURSES = {
-      "水炊き": { guestsPerStove: null },
-      "すき焼き": { guestsPerStove: 5 }
+      "水炊き": { guestsPerStove: COURSE_MAX_GUESTS },
+      "すき焼き": { guestsPerStove: COURSE_MAX_GUESTS }
     };
 
     // 個数へ換算せずkgで計算する材料。必要量は利用者が登録する。
@@ -1650,6 +1750,7 @@
       "焼き豆腐": ["焼豆腐", "焼きとうふ", "やきどうふ", "やきとうふ"],
       "万願寺とうがらし": ["万願寺唐辛子", "万願寺唐がらし", "万願寺", "まんがんじとうがらし"],
       "レンコン": ["れんこん", "蓮根"],
+      "ナス": ["なす", "茄子"],
       "卵": ["玉子", "たまご", "タマゴ"],
       "糸蒟蒻": ["糸こんにゃく", "糸こん", "イトコン"],
       "しらたき": ["白滝", "シラタキ"],
@@ -1683,6 +1784,9 @@
       menuMultipliers: readJson(STORAGE_KEYS.menuMultipliers, {}),
       orderSettings: readJson(STORAGE_KEYS.orderSettings, {}),
       companies: readJson(STORAGE_KEYS.companies, []),
+      birdItems: readJson(STORAGE_KEYS.birdItems, DEFAULT_BIRD_ITEMS),
+      birdOrders: readJson(STORAGE_KEYS.birdOrders, {}),
+      birdSelectedDate: readJson(STORAGE_KEYS.birdSelectedDate, null),
       manageSections: {
         menus: false,
         companies: false
@@ -1696,13 +1800,57 @@
       return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     }
 
-    // 料理名と材料・数量の組から、ID付きのメニューデータを作る。
-    function menu(name, pairs) {
+    // 料理名と材料・数量からID付きデータを作る。材料未確認の品には発注先の初期値も持たせる。
+    function menu(name, pairs, defaultAssignee = "") {
       return {
         id: uid(),
         name,
-        ingredients: pairs.map(([name, qty]) => ({ id: uid(), name, qty }))
+        category: inferMenuCategory(name),
+        ingredients: pairs.map(([name, qty]) => ({ id: uid(), name, qty })),
+        ...(defaultAssignee ? { defaultAssignee } : {})
       };
+    }
+
+    // 旧名称と別名を正式なメニュー名にそろえ、分類・並び順の判定に使う。
+    function canonicalMenuName(name) {
+      const normalizedName = normalize(name);
+      return Object.keys(MENU_NAME_ALIASES).find(canonical => [canonical, ...MENU_NAME_ALIASES[canonical]].some(candidate => normalize(candidate) === normalizedName)) || String(name || "").trim();
+    }
+
+    // 既存メニューを指定された分類に対応付ける。利用者の追加品は逸品から分類を選び直せる。
+    function inferMenuCategory(name) {
+      const canonical = canonicalMenuName(name);
+      if (["水炊き", "すき焼き"].some(course => normalize(canonical).includes(normalize(course)))) return "course";
+      return MENU_CATEGORIES.find(category => CATEGORY_MENUS[category.id].includes(canonical))?.id || "ippin";
+    }
+
+    // 管理画面で保存した分類を優先し、旧データの未設定時だけ名前から補う。
+    function menuCategory(menuItem) {
+      return MENU_CATEGORIES.some(category => category.id === menuItem.category) ? menuItem.category : inferMenuCategory(menuItem.name);
+    }
+
+    // 共通の分類順・料理順でまとめ、発注画面と管理画面の並びを一致させる。
+    function groupedMenus() {
+      return MENU_CATEGORIES.map(category => {
+        const rank = item => {
+          const index = CATEGORY_MENUS[category.id].indexOf(canonicalMenuName(item.name));
+          return index < 0 ? Number.MAX_SAFE_INTEGER : index;
+        };
+        return { ...category, menus: state.menus.filter(item => menuCategory(item) === category.id).sort((a, b) => rank(a) - rank(b)) };
+      }).filter(category => category.menus.length);
+    }
+
+    // 分類の選択欄を作り、コースの場合は1台分の材料を入力することを案内する。
+    function renderCategoryInput(selected = "ippin") {
+      const select = document.getElementById("menuCategory");
+      if (!select) return;
+      const categoryId = MENU_CATEGORIES.some(category => category.id === selected) ? selected : "ippin";
+      select.innerHTML = MENU_CATEGORIES.map(category => `<option value="${category.id}" ${category.id === categoryId ? "selected" : ""}>${category.label}</option>`).join("");
+      select.value = categoryId;
+      select.onchange = () => {
+        document.getElementById("menuCategoryHelp").textContent = select.value === "course" ? `${COURSE_SERVING_GUIDE}。${COURSE_SEATING_GUIDE}材料・数量はコンロ1台分を登録してください。` : "選んだ分類の枠にメニューを表示します。";
+      };
+      select.onchange();
     }
 
     // LocalStorageのJSONを読み込み、未保存・読み込み失敗時は初期値を返す。
@@ -1808,6 +1956,19 @@
       return KG_MATERIALS.find(material => nameCandidates(material).some(candidate => normalize(candidate) === normalize(name))) || "";
     }
 
+    // ナスの別名も袋単位で扱う。kg材料とは別の単位として判定する。
+    function isEggplant(name) {
+      return nameCandidates("ナス").some(candidate => normalize(candidate) === normalize(name));
+    }
+
+    // ナスの袋数を読む。旧データの個数・本数や単位不明の数値を袋数へ自動換算しない。
+    function parseEggplantBags(qty, { allowBare = false } = {}) {
+      const match = normalize(qty).match(/^(\d+(?:\.\d+)?)(袋)?$/);
+      if (!match || (!match[2] && !allowBare)) return null;
+      const value = Number(match[1]);
+      return Number.isFinite(value) ? value : null;
+    }
+
     // kg・gをkgの数値にそろえる。個数や単位不明の旧データは換算しない。
     function parseKgQuantity(qty, { allowBare = false } = {}) {
       const match = normalize(qty).match(/^(\d+(?:\.\d+)?)(kg|g|キログラム|キロ|グラム)?$/);
@@ -1828,12 +1989,16 @@
         const kg = parseKgQuantity(ingredient.qty);
         return kg === null ? "kg数量を確認" : formatKgQuantity(kg * multiplier);
       }
+      if (isEggplant(ingredient.name)) {
+        const bags = parseEggplantBags(ingredient.qty);
+        return bags === null ? "袋数を確認" : `${formatScaledNumber(bags * multiplier)}袋`;
+      }
       return scaleQuantity(String(ingredient.qty || "").trim(), multiplier);
     }
 
     // 鍋料理の台数設定を取り出す。通常メニューの倍率計算には影響させない。
     function stoveCourseForMenu(menuItem) {
-      return STOVE_COURSES[courseNameFromText(menuItem.name)] || null;
+      return STOVE_COURSES[courseNameFromText(menuItem.name)] || (menuCategory(menuItem) === "course" ? { guestsPerStove: COURSE_MAX_GUESTS } : null);
     }
 
     // 入力文字をHTMLとして解釈させず、文字として安全に表示する。
@@ -1849,7 +2014,7 @@
 
     // 材料名の完全一致を優先し、次に長い材料名から部分一致で発注先を探す。
     function ruleForIngredient(name) {
-      const n = normalize(kgMaterialName(name) || name);
+      const n = normalize(kgMaterialName(name) || (isEggplant(name) ? "ナス" : name));
       const exact = state.rules.find(rule => normalize(rule.material) === n);
       if (exact) return exact.assignee;
       const partial = [...state.rules]
@@ -1881,6 +2046,12 @@
     function selectedMenuIds(date = state.selectedDate) {
       const validIds = new Set(state.menus.map(item => item.id));
       return (state.selectedMenus[date] || []).filter(id => validIds.has(id));
+    }
+
+    // 材料がまだ分からない選択メニューを抽出し、発注不要と取り違えないようにする。
+    function pendingMenuNames() {
+      const selected = new Set(selectedMenuIds());
+      return state.menus.filter(item => selected.has(item.id) && !item.ingredients.length).map(item => item.name);
     }
 
     // 重複と削除済みIDを除き、日付別のメニュー選択を保存する。
@@ -2011,6 +2182,7 @@
           ensureGroup(displayAssignee).push({
             name: ingredient.name.trim(),
             qty: ingredientQuantity(ingredient, multiplier),
+            menuId: menuItem.id,
             source: `${stoveCourseForMenu(menuItem) ? `${menuItem.name} ${multiplier}台分` : multiplier > 1 ? `${menuItem.name} x${multiplier}` : menuItem.name}${fallbackToBuy ? `（${assigneeById(assignee).label}発注不可）` : ""}`
           });
         });
@@ -2025,7 +2197,7 @@
           if (!map.has(key)) {
             map.set(key, { id: `${assignee}:${key}`, name: item.name, entries: [] });
           }
-          map.get(key).entries.push({ qty: item.qty, source: item.source });
+          map.get(key).entries.push({ qty: item.qty, source: item.source, menuId: item.menuId });
         });
         return {
           assignee,
@@ -2037,11 +2209,16 @@
       return result.sort((a, b) => a.meta.order - b.meta.order);
     }
 
-    // 同じ材料を使う料理名と数量を、表示用の説明文にまとめる。
+    // 材料名と同じ単品名は繰り返さず、数量・倍率・発注不可の案内と料理別の内訳を残す。
     function itemSummary(item) {
       return item.entries.map(entry => {
-        const qty = entry.qty ? ` ${entry.qty}` : "";
-        return `${entry.source}${qty}`;
+        const sourceMenu = state.menus.find(menuItem => menuItem.id === entry.menuId);
+        const repeatedName = sourceMenu && (normalize(canonicalMenuName(sourceMenu.name)) === normalize(canonicalMenuName(item.name))
+          || (kgMaterialName(sourceMenu.name) && kgMaterialName(sourceMenu.name) === kgMaterialName(item.name))
+          || (canonicalMenuName(sourceMenu.name) === "ポテトフライ" && nameCandidates("ポテト").some(name => normalize(name) === normalize(item.name))));
+        const redundantSource = repeatedName && sourceMenu.ingredients.length === 1 && !stoveCourseForMenu(sourceMenu);
+        const source = redundantSource ? `${item.entries.length > 1 ? "単品 " : ""}${entry.source.slice(sourceMenu.name.length).trim()}`.trim() : entry.source;
+        return [source, entry.qty].filter(Boolean).join(" ") || "数量を確認";
       }).join(" / ");
     }
 
@@ -2067,7 +2244,9 @@
         version: 1,
         menus: state.menus,
         rules: state.rules,
-        companies: state.companies
+        companies: state.companies,
+        singleItemsVersion: readJson(STORAGE_KEYS.singleItemsAdded, false) ? 1 : 0,
+        menuCategoriesVersion: readJson(STORAGE_KEYS.menuCategoriesMigrated, false) ? 1 : 0
       };
     }
 
@@ -2138,6 +2317,9 @@
       save(STORAGE_KEYS.selectedMenus, state.selectedMenus);
       save(STORAGE_KEYS.menuMultipliers, state.menuMultipliers);
       save(STORAGE_KEYS.orderSettings, state.orderSettings);
+      // 旧共有データには追加品を補い、新形式で意図的に削除した品は復活させない。
+      save(STORAGE_KEYS.singleItemsAdded, payload.singleItemsVersion === 1);
+      save(STORAGE_KEYS.menuCategoriesMigrated, payload.menuCategoriesVersion === 1);
     }
 
     // URLの共有データを取り込み、成功・失敗・データなしを返す。
@@ -2241,6 +2423,51 @@
         save(STORAGE_KEYS.rules, state.rules);
         save(STORAGE_KEYS.kgMaterialsMigrated, true);
       }
+
+      // 既存メニュー・数量・IDは維持し、追加品を初回だけ補う。別名の既存単品は重複させない。
+      if (!readJson(STORAGE_KEYS.singleItemsAdded, false)) {
+        const otherIndex = state.menus.findIndex(item => ["その他単品", "その他の単品"].includes(normalize(item.name)));
+        let insertAt = otherIndex < 0 ? state.menus.length : otherIndex + 1;
+        ADDITIONAL_SINGLE_ITEMS.forEach(item => {
+          const existing = state.menus.find(current => nameCandidates(item.name).some(candidate => normalize(current.name) === normalize(candidate)));
+          if (!existing) state.menus.splice(insertAt++, 0, menu(item.name, item.pairs, "muraoka"));
+          else if (!existing.ingredients.length) existing.defaultAssignee = "muraoka";
+        });
+        const vegetables = [...KG_MATERIALS, "ナス"];
+        state.rules.forEach(rule => {
+          if (kgMaterialName(rule.material) || isEggplant(rule.material)) rule.assignee = "muraoka";
+        });
+        vegetables.forEach(material => upsertMaterialRule(material, "muraoka"));
+        save(STORAGE_KEYS.menus, state.menus);
+        save(STORAGE_KEYS.rules, state.rules);
+        save(STORAGE_KEYS.singleItemsAdded, true);
+      }
+      // 初回更新・旧共有データだけを整理し、以後に管理画面で変更した分類は維持する。
+      if (!readJson(STORAGE_KEYS.menuCategoriesMigrated, false)) {
+        state.menus.forEach(menuItem => {
+          menuItem.name = canonicalMenuName(menuItem.name);
+          if (!MENU_CATEGORIES.some(category => category.id === menuItem.category)) menuItem.category = inferMenuCategory(menuItem.name);
+          if (courseNameFromText(menuItem.name) === "すき焼き") {
+            menuItem.ingredients.forEach(ingredient => {
+              if (nameCandidates("焼き豆腐").some(name => normalize(name) === normalize(ingredient.name))) ingredient.name = "焼き豆腐";
+            });
+          }
+        });
+        upsertMaterialRule("焼き豆腐", "buy");
+        save(STORAGE_KEYS.menus, state.menus);
+        save(STORAGE_KEYS.rules, state.rules);
+        save(STORAGE_KEYS.menuCategoriesMigrated, true);
+      }
+      // 分類更新済みの端末にも、今回指定された2品の表示名を材料・数量・分類ごと引き継ぐ。
+      let namesUpdated = false;
+      state.menus.forEach(menuItem => {
+        const name = canonicalMenuName(menuItem.name);
+        if (["リーフ（サラダ）", "山葵きゅうり"].includes(name) && menuItem.name !== name) {
+          menuItem.name = name;
+          namesUpdated = true;
+        }
+      });
+      if (namesUpdated) save(STORAGE_KEYS.menus, state.menus);
       save(STORAGE_KEYS.rules, state.rules);
     }
 
@@ -2252,13 +2479,15 @@
       });
       const appRoot = document.getElementById("appRoot");
       appRoot?.classList.toggle("home-mode", state.activeScreen === "home");
-      appRoot?.classList.toggle("visual-bg-mode", ["home", "order", "agent", "manage"].includes(state.activeScreen));
+      appRoot?.classList.toggle("visual-bg-mode", VALID_SCREENS.includes(state.activeScreen));
+      appRoot?.classList.toggle("bird-mode", state.activeScreen === "bird");
     }
 
     // 現在の画面だけにactiveクラスを付け、表示対象を切り替える。
     function applyScreenVisibility() {
       document.getElementById("homeScreen").classList.toggle("active", state.activeScreen === "home");
       document.getElementById("orderScreen").classList.toggle("active", state.activeScreen === "order");
+      document.getElementById("birdOrderScreen").classList.toggle("active", state.activeScreen === "bird");
       document.getElementById("manageScreen").classList.toggle("active", state.activeScreen === "manage");
       document.getElementById("agentScreen").classList.toggle("active", state.activeScreen === "agent");
     }
@@ -2269,6 +2498,7 @@
       renderAppShell();
       renderTabs();
       renderOrder();
+      renderBirdOrder();
       renderManage();
       renderAgent();
       renderNav();
@@ -2301,7 +2531,7 @@
       if (!state.menus.length) {
         box.innerHTML = `
           <div class="panel selector-panel">
-            <div class="selector-title">仕込み・料理を選択</div>
+            <div class="selector-title">コース・料理を選択</div>
             <div class="selector-sub">メニュー管理で料理を登録すると、ここから選べます。</div>
           </div>
         `;
@@ -2312,15 +2542,22 @@
         <div class="panel selector-panel">
           <div class="selector-head">
             <div>
-              <div class="selector-title">仕込み・料理を選択</div>
+              <div class="selector-title">コース・料理を選択</div>
               <div class="selector-sub">選んだ料理に必要な材料だけを発注リストに表示します。選択中 ${selected.length} / ${state.menus.length}</div>
             </div>
           </div>
-          <div class="menu-options">
-            ${state.menus.map(menuItem => {
+        </div>
+        ${groupedMenus().map(group => `
+          <section class="panel selector-panel" data-menu-category="${group.id}" aria-label="${group.label}">
+            <h3 class="menu-category-heading">${group.label}</h3>
+            ${group.id === "course" ? `<div class="course-guide">${COURSE_SERVING_GUIDE}。<br>${COURSE_SEATING_GUIDE}</div>` : ""}
+            <div class="menu-options">
+            ${group.menus.map(menuItem => {
               const checked = selected.includes(menuItem.id);
               const multiplier = menuMultiplier(menuItem.id);
               const autoSelected = !checked && effectiveSelected.includes(menuItem.id);
+              const ingredientsPending = !menuItem.ingredients.length;
+              const quantityPending = menuItem.ingredients.map(ingredient => ingredientQuantity(ingredient)).filter(qty => qty.includes("確認"));
               const stoveCourse = stoveCourseForMenu(menuItem);
               const servingNote = stoveCourse
                 ? `<span class="serving-note">現在${multiplier}台分</span>`
@@ -2330,19 +2567,21 @@
                   <input type="checkbox" class="menu-select" data-menu="${menuItem.id}" ${checked || autoSelected ? "checked" : ""} ${autoSelected ? "disabled" : ""} />
                   <span class="menu-option-text">
                     <span class="menu-option-name">${escapeHtml(menuItem.name)}${servingNote}</span>
-                    ${stoveCourse ? `<span class="menu-option-detail">コンロ1台分が基準${stoveCourse.guestsPerStove ? `／1台あたり約${stoveCourse.guestsPerStove}人分まで` : ""}</span>` : ""}
+                    ${stoveCourse ? `<span class="menu-option-detail">コンロ1台分が基準／最大${stoveCourse.guestsPerStove}人まで</span>` : ""}
+                    ${ingredientsPending ? `<span class="menu-option-detail">材料未確認（後日追加）${menuItem.defaultAssignee ? `／発注先：${escapeHtml(assigneeById(menuItem.defaultAssignee).label)}` : ""}</span>` : quantityPending.length ? `<span class="menu-option-detail">${escapeHtml([...new Set(quantityPending)].join("／"))}</span>` : ""}
                     ${autoSelected ? `<span class="menu-option-detail">自動追加</span>` : ""}
                   </span>
                   <span class="menu-stepper ${checked || autoSelected ? "" : "disabled"}" aria-label="${stoveCourse ? "コンロの台数" : "仕込み数量"}">
-                    <button class="stepper-btn" type="button" data-step-menu="${menuItem.id}" data-step="-1" aria-label="${stoveCourse ? "台数を1台減らす" : "仕込み数量を減らす"}">-</button>
+                    <button class="stepper-btn" type="button" data-step-menu="${menuItem.id}" data-step="-1" aria-label="${stoveCourse ? "台数を1台減らす" : "仕込み数量を減らす"}" ${ingredientsPending ? "disabled" : ""}>-</button>
                     <span class="stepper-count">${multiplier}${stoveCourse ? "台" : ""}</span>
-                    <button class="stepper-btn" type="button" data-step-menu="${menuItem.id}" data-step="1" aria-label="${stoveCourse ? "台数を1台増やす" : "仕込み数量を増やす"}">+</button>
+                    <button class="stepper-btn" type="button" data-step-menu="${menuItem.id}" data-step="1" aria-label="${stoveCourse ? "台数を1台増やす" : "仕込み数量を増やす"}" ${ingredientsPending ? "disabled" : ""}>+</button>
                   </span>
                 </label>
               `;
             }).join("")}
-          </div>
-        </div>
+            </div>
+          </section>
+        `).join("")}
       `;
 
       box.querySelectorAll(".menu-select").forEach(input => {
@@ -2356,6 +2595,7 @@
           event.preventDefault();
           event.stopPropagation();
           const menuId = button.dataset.stepMenu;
+          if (!state.menus.find(item => item.id === menuId)?.ingredients.length) return;
           const step = Number(button.dataset.step);
           const current = menuMultiplier(menuId);
           const selectedIds = selectedMenuIds();
@@ -2371,8 +2611,8 @@
       const alerts = document.getElementById("orderAlerts");
       const list = document.getElementById("taskList");
       const menuSelection = document.getElementById("menuSelection");
-      const orderActions = document.querySelector(".order-actions");
-      const completeActions = document.querySelector(".complete-actions");
+      const orderActions = document.querySelector("#orderScreen .order-actions");
+      const completeActions = document.querySelector("#orderScreen .complete-actions");
       alerts.innerHTML = "";
 
       if (state.selectedDay === null) {
@@ -2403,6 +2643,10 @@
       if (cheeseMenu && selectedMenusSet.has(cheeseMenu.id)) {
         alerts.innerHTML += `<div class="notice">チーズ豆腐の原材料は、当日の買い出しリストへ自動追加しています</div>`;
       }
+      const pendingNames = pendingMenuNames();
+      if (pendingNames.length) {
+        alerts.innerHTML += `<div class="alert"><span>⚠️</span><span>${escapeHtml(pendingNames.join("・"))}は材料未確認です。分かり次第、メニュー管理から材料と数量を追加してください。</span></div>`;
+      }
       if (!selected.length) {
         alerts.innerHTML += `<div class="notice">まず仕込み・料理名を選択してください。選んだメニューの材料だけを発注リストに表示します</div>`;
       }
@@ -2417,7 +2661,7 @@
       document.getElementById("statusMsg").textContent = total ? `${done} / ${total} 確認済み` : "";
 
       if (groups.length === 0) {
-        list.innerHTML = `<div class="panel empty">${selected.length ? "選択したメニューで本日発注する項目はありません" : "上の一覧から仕込み・料理を選択してください"}</div>`;
+        list.innerHTML = `<div class="panel empty">${pendingNames.length ? "材料未確認のメニューがあります。材料を登録するまで発注内容は確定できません" : selected.length ? "選択したメニューで本日発注する項目はありません" : "上の一覧から仕込み・料理を選択してください"}</div>`;
         return;
       }
 
@@ -2456,6 +2700,174 @@
       });
     }
 
+    // 鳥の品目は料理の材料マスターから分離し、登録済みの情報だけを表示する。
+    function birdCatalog() {
+      return Array.isArray(state.birdItems) ? state.birdItems.filter(item => item && item.id && item.name) : [];
+    }
+
+    // 鳥発注の日付別の記録を取り出す。料理側の選択・倍率・チェックは参照しない。
+    function birdOrderForDate(date = state.birdSelectedDate) {
+      const current = date ? state.birdOrders[date] || {} : {};
+      const validIds = new Set(birdCatalog().map(item => item.id));
+      return {
+        selectedIds: (Array.isArray(current.selectedIds) ? current.selectedIds : []).filter(id => validIds.has(id)),
+        multipliers: { ...current.multipliers },
+        checks: { ...current.checks }
+      };
+    }
+
+    // 鳥の進捗だけを専用の保存先へ書き込み、曜日ごとの作業を再開できるようにする。
+    function saveBirdOrderProgress(order, date = state.birdSelectedDate) {
+      if (!date) return;
+      state.birdOrders[date] = order;
+      save(STORAGE_KEYS.birdOrders, state.birdOrders);
+    }
+
+    // 鳥発注の選択日を保存する。曜日一覧には料理側の発注スケジュールを流用しない。
+    function setBirdSelectedDate(date) {
+      state.birdSelectedDate = date;
+      save(STORAGE_KEYS.birdSelectedDate, date);
+      renderBirdOrder();
+    }
+
+    // 鳥用の選択品目と倍率を、発注先別リストに表示できる形へそろえる。
+    function selectedBirdItems(order = birdOrderForDate()) {
+      const selected = new Set(order.selectedIds);
+      return birdCatalog().filter(item => selected.has(item.id)).map(item => {
+        const storedMultiplier = Number(order.multipliers[item.id] || 1);
+        const multiplier = Number.isInteger(storedMultiplier) && storedMultiplier > 0 ? storedMultiplier : 1;
+        return { ...item, multiplier, displayQty: scaleQuantity(String(item.qty || ""), multiplier) || "数量を確認" };
+      });
+    }
+
+    // 料理の発注画面と同じ部品で、鳥専用の曜日・品目選択・チェックリストを描画する。
+    function renderBirdOrder() {
+      const tabs = document.getElementById("birdDayTabs");
+      const alerts = document.getElementById("birdOrderAlerts");
+      const selector = document.getElementById("birdMenuSelection");
+      const list = document.getElementById("birdTaskList");
+      const date = state.birdSelectedDate;
+      const selectedDay = date ? weekdayFromIso(date) : null;
+      const catalog = birdCatalog();
+      const order = birdOrderForDate();
+      const items = selectedBirdItems(order);
+      const done = items.filter(item => order.checks[item.id]).length;
+
+      tabs.innerHTML = DAYS.map((day, index) => `<button class="day-btn ${index === selectedDay ? "active" : ""}" type="button" data-bird-day="${index}">${day.label}</button>`).join("");
+      tabs.querySelectorAll("[data-bird-day]").forEach(button => button.addEventListener("click", () => {
+        const target = dateFromIso(state.birdSelectedDate || localDateIso(new Date()));
+        target.setDate(target.getDate() + Number(button.dataset.birdDay) - target.getDay());
+        setBirdSelectedDate(localDateIso(target));
+      }));
+
+      alerts.innerHTML = !date ? '<div class="notice">まず曜日を選択してください。</div>'
+        : !catalog.length ? '<div class="notice">鳥の品目・数量・発注先は、内容を確認してから追加します。</div>'
+        : '<div class="notice">必要な品目を選び、発注先・数量・発注可能な曜日を確認してください。</div>';
+      selector.innerHTML = `
+        <div class="panel selector-panel">
+          <div class="selector-head"><div>
+            <div class="selector-title">鳥の品目を選択</div>
+            <div class="selector-sub">${!catalog.length ? "品目はまだ登録されていません。" : !date ? "曜日を選ぶと品目を選択できます。" : `選択中 ${items.length} / ${catalog.length}`}</div>
+          </div></div>
+          ${date && catalog.length ? `<div class="menu-options">${catalog.map(item => {
+            const checked = order.selectedIds.includes(item.id);
+            const value = Number(order.multipliers[item.id] || 1);
+            const multiplier = Number.isInteger(value) && value > 0 ? value : 1;
+            return `<label class="menu-option ${checked ? "selected" : ""}">
+              <input class="bird-menu-select" type="checkbox" data-bird-item="${escapeHtml(item.id)}" ${checked ? "checked" : ""} />
+              <span class="menu-option-text"><span class="menu-option-name">${escapeHtml(item.name)}</span></span>
+              <span class="menu-stepper ${checked ? "" : "disabled"}" aria-label="鳥の発注数量">
+                <button class="stepper-btn" type="button" data-bird-step="-1" data-bird-item="${escapeHtml(item.id)}" aria-label="数量を減らす">-</button>
+                <span class="stepper-count">${multiplier}</span>
+                <button class="stepper-btn" type="button" data-bird-step="1" data-bird-item="${escapeHtml(item.id)}" aria-label="数量を増やす">+</button>
+              </span>
+            </label>`;
+          }).join("")}</div>` : ""}
+        </div>`;
+
+      const groups = new Map();
+      items.forEach(item => {
+        const supplier = String(item.supplier || "発注先を確認");
+        if (!groups.has(supplier)) groups.set(supplier, []);
+        groups.get(supplier).push(item);
+      });
+      list.innerHTML = groups.size ? [...groups.entries()].map(([supplier, groupItems]) => `
+        <article class="accordion open">
+          <div class="acc-head"><span class="acc-main">
+            <span class="group-icon vendor">${escapeHtml(supplier.slice(0, 1))}</span>
+            <span><span class="acc-title">${escapeHtml(supplier)}</span><span class="acc-sub">${groupItems.filter(item => order.checks[item.id]).length} / ${groupItems.length} 完了</span></span>
+          </span></div>
+          <div class="acc-body">${groupItems.map(item => `
+            <label class="item-row">
+              <input class="bird-check check" type="checkbox" data-bird-item="${escapeHtml(item.id)}" ${order.checks[item.id] ? "checked" : ""} />
+              <span><span class="item-name">${escapeHtml(item.name)}</span><span class="item-detail">${escapeHtml(item.displayQty)}</span></span>
+            </label>`).join("")}</div>
+        </article>`).join("") : `<div class="panel empty">${!catalog.length ? "鳥発注のリストは準備中です。品目・数量・発注先を確認してから追加します。" : !date ? "上の曜日を選択してください。" : "上の一覧から発注する品目を選択してください。"}</div>`;
+      document.getElementById("birdStatusMsg").textContent = !catalog.length ? "品目未登録" : !date ? "曜日未選択" : `${done} / ${items.length} 確認済み`;
+      document.getElementById("resetBirdChecksBtn").disabled = !date || !catalog.length;
+      document.getElementById("completeBirdOrderBtn").disabled = !items.length;
+
+      selector.querySelectorAll(".bird-menu-select").forEach(input => input.addEventListener("change", () => {
+        const next = birdOrderForDate();
+        next.selectedIds = input.checked ? [...new Set([...next.selectedIds, input.dataset.birdItem])] : next.selectedIds.filter(id => id !== input.dataset.birdItem);
+        saveBirdOrderProgress(next);
+        renderBirdOrder();
+      }));
+      selector.querySelectorAll("[data-bird-step]").forEach(button => button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const next = birdOrderForDate();
+        const id = button.dataset.birdItem;
+        if (!next.selectedIds.includes(id)) next.selectedIds.push(id);
+        const current = Number(next.multipliers[id] || 1);
+        next.multipliers[id] = Math.max(1, (Number.isInteger(current) && current > 0 ? current : 1) + Number(button.dataset.birdStep));
+        delete next.checks[id];
+        saveBirdOrderProgress(next);
+        renderBirdOrder();
+      }));
+      list.querySelectorAll(".bird-check").forEach(input => input.addEventListener("change", () => {
+        const next = birdOrderForDate();
+        if (input.checked) next.checks[input.dataset.birdItem] = true;
+        else delete next.checks[input.dataset.birdItem];
+        saveBirdOrderProgress(next);
+        renderBirdOrder();
+      }));
+    }
+
+    // 一括解除は選択日の鳥発注だけに適用し、料理側や他の日付の記録は保持する。
+    function resetBirdOrder() {
+      if (!state.birdSelectedDate) return;
+      delete state.birdOrders[state.birdSelectedDate];
+      save(STORAGE_KEYS.birdOrders, state.birdOrders);
+      renderBirdOrder();
+    }
+
+    // 品目未登録の骨組みを誤って完了扱いにせず、登録後は鳥の作業だけを終了する。
+    function completeBirdOrder() {
+      if (!selectedBirdItems().length) return;
+      resetBirdOrder();
+      switchScreen("home");
+      render();
+      toast("鳥の発注を完了しました");
+    }
+
+    // ホームカードと専用画面のボタンをつなぐ。料理の発注ボタンには別の処理を残す。
+    function bindBirdOrderEvents() {
+      document.getElementById("openBirdOrderCard").addEventListener("click", () => {
+        switchScreen("bird");
+        renderBirdOrder();
+      });
+      document.getElementById("birdBackHomeBtn").addEventListener("click", () => {
+        switchScreen("home");
+        render();
+      });
+      document.getElementById("resetBirdChecksBtn").addEventListener("click", () => {
+        resetBirdOrder();
+        toast("鳥発注のチェックと選択を解除しました");
+      });
+      document.getElementById("completeBirdOrderBtn").addEventListener("click", completeBirdOrder);
+    }
+
     // 材料1件のHTMLを作る（買い出しは表示のみ、その他はチェック欄付き）。
     function itemRow(item, assignee) {
       if (assignee === "buy") {
@@ -2481,6 +2893,7 @@
 
     // 材料フォーム、メニュー一覧、会社一覧と折りたたみ状態を更新する。
     function renderManage() {
+      renderCategoryInput(document.getElementById("menuCategory")?.value);
       renderIngredientRows();
       renderMenuList();
       renderCompanyList();
@@ -2555,7 +2968,8 @@
     // 材料名・数量・発注先の入力行を追加し、増減・削除ボタンを設定する。
     function addIngredientRow(name = "", qty = "", assignee = "") {
       const box = document.getElementById("ingredientRows");
-      const selectedAssignee = assignee || (name ? ruleForIngredient(name) : "");
+      const editingMenu = state.menus.find(item => item.id === document.getElementById("menuId")?.value);
+      const selectedAssignee = assignee || (name ? ruleForIngredient(name) : editingMenu?.defaultAssignee || "");
       const selected = selectedAssignee === "unknown" ? "" : selectedAssignee;
       const row = document.createElement("div");
       row.className = "ingredient-row";
@@ -2575,16 +2989,21 @@
       const nameInput = row.querySelector(".ingredient-name");
       const qtyInput = row.querySelector(".ingredient-qty");
       if (kgMaterialName(name) && qty && parseKgQuantity(qty) === null) row.dataset.unconfirmedKgQty = qty.trim();
+      if (isEggplant(name) && qty && parseEggplantBags(qty) === null) row.dataset.unconfirmedBagQty = qty.trim();
       const updateUnitHint = () => {
         const isKg = Boolean(kgMaterialName(nameInput.value));
-        qtyInput.placeholder = isKg ? "数量（kg）" : "数量";
-        qtyInput.setAttribute("aria-label", isKg ? "数量（kg）" : "数量");
-        row.querySelector(".ingredient-unit-note").hidden = !isKg;
+        const isBags = isEggplant(nameInput.value);
+        const unitLabel = isKg ? "数量（kg）" : isBags ? "数量（袋）" : "数量";
+        qtyInput.placeholder = unitLabel;
+        qtyInput.setAttribute("aria-label", unitLabel);
+        const note = row.querySelector(".ingredient-unit-note");
+        note.hidden = !isKg && !isBags;
+        note.textContent = isKg ? "数量はkgで入力（例：0.5kg）。＋／−は0.1kgずつ。" : "数量は袋数で入力（例：2袋）。必要な袋数を確認してください。";
       };
       updateUnitHint();
       nameInput.addEventListener("input", () => {
         updateUnitHint();
-        if (kgMaterialName(nameInput.value)) row.querySelector(".ingredient-assignee").value = ruleForIngredient(nameInput.value);
+        if (kgMaterialName(nameInput.value) || isEggplant(nameInput.value)) row.querySelector(".ingredient-assignee").value = ruleForIngredient(nameInput.value);
       });
       const adjustRowQuantity = delta => {
         const input = row.querySelector(".ingredient-qty");
@@ -2595,6 +3014,13 @@
             return;
           }
           input.value = formatKgQuantity(Math.max(0, (kg || 0) + delta * 0.1));
+        } else if (isEggplant(nameInput.value)) {
+          const bags = parseEggplantBags(input.value, { allowBare: true });
+          if ((input.value.trim() && bags === null) || input.value.trim() === row.dataset.unconfirmedBagQty) {
+            toast("ナスの袋数を確認して入力してください。個数・本数から袋数へは自動換算できません");
+            return;
+          }
+          input.value = `${formatScaledNumber(Math.max(0, (bags || 0) + delta))}袋`;
         } else input.value = adjustQuantityText(input.value, delta);
       };
       row.querySelector(".qty-minus").addEventListener("click", () => adjustRowQuantity(-1));
@@ -2606,6 +3032,7 @@
           row.querySelector(".ingredient-qty").value = "";
           row.querySelector(".ingredient-assignee").value = "";
           delete row.dataset.unconfirmedKgQty;
+          delete row.dataset.unconfirmedBagQty;
           updateUnitHint();
         }
       });
@@ -2622,6 +3049,7 @@
       document.getElementById("formTitle").textContent = "新規メニュー追加";
       document.getElementById("menuId").value = "";
       document.getElementById("menuName").value = "";
+      renderCategoryInput("ippin");
       document.getElementById("ingredientRows").innerHTML = "";
       addIngredientRow();
     }
@@ -2630,17 +3058,26 @@
     function saveMenuFromForm() {
       const id = document.getElementById("menuId").value || uid();
       const name = document.getElementById("menuName").value.trim();
+      const selectedCategory = document.getElementById("menuCategory")?.value;
+      const category = MENU_CATEGORIES.some(item => item.id === selectedCategory) ? selectedCategory : inferMenuCategory(name);
+      const existingMenu = state.menus.find(item => item.id === id);
       const ingredients = [...document.querySelectorAll(".ingredient-row")].map(row => ({
         id: uid(),
         name: row.querySelector(".ingredient-name").value.trim(),
         qty: row.querySelector(".ingredient-qty").value.trim(),
         assignee: row.querySelector(".ingredient-assignee").value,
-        unconfirmedKgQty: row.dataset.unconfirmedKgQty
+        unconfirmedKgQty: row.dataset.unconfirmedKgQty,
+        unconfirmedBagQty: row.dataset.unconfirmedBagQty
       })).filter(item => item.name);
 
       if (!name) return toast("料理名を入力してください");
-      if (!ingredients.length) return toast("材料を1つ以上入力してください");
+      if (!ingredients.length && (!existingMenu || existingMenu.ingredients.length)) return toast("材料を1つ以上入力してください");
       for (const item of ingredients) {
+        if (isEggplant(item.name) && item.qty) {
+          const bags = parseEggplantBags(item.qty, { allowBare: true });
+          if (bags === null || item.qty === item.unconfirmedBagQty) return toast("ナスは袋数を確認して入力してください（例：2袋）。旧数量は袋数に自動換算できません");
+          item.qty = `${formatScaledNumber(bags)}袋`;
+        }
         if (!kgMaterialName(item.name) || !item.qty) continue;
         const kg = parseKgQuantity(item.qty, { allowBare: true });
         if (kg === null || item.qty === item.unconfirmedKgQty) {
@@ -2659,6 +3096,8 @@
       const next = {
         id,
         name,
+        category,
+        ...(existingMenu?.defaultAssignee ? { defaultAssignee: existingMenu.defaultAssignee } : {}),
         ingredients: ingredients.map(item => ({ id: item.id, name: item.name, qty: item.qty }))
       };
       const index = state.menus.findIndex(item => item.id === id);
@@ -2683,9 +3122,11 @@
       document.getElementById("formTitle").textContent = "メニュー編集";
       document.getElementById("menuId").value = target.id;
       document.getElementById("menuName").value = target.name;
+      renderCategoryInput(menuCategory(target));
       const box = document.getElementById("ingredientRows");
       box.innerHTML = "";
       target.ingredients.forEach(item => addIngredientRow(item.name, item.qty, ruleForIngredient(item.name)));
+      if (!target.ingredients.length) addIngredientRow("", "", target.defaultAssignee || "");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -2759,7 +3200,11 @@
         renderMenuSelectionControls();
         return;
       }
-      box.innerHTML = state.menus.map(item => `
+      box.innerHTML = groupedMenus().map(group => `
+        <section class="panel selector-panel manage-menu-category" data-menu-category="${group.id}">
+          <h3 class="menu-category-heading">${group.label}</h3>
+          ${group.id === "course" ? `<p class="course-guide">${COURSE_SERVING_GUIDE}。${COURSE_SEATING_GUIDE}材料・数量はコンロ1台分です。</p>` : ""}
+          ${group.menus.map(item => `
         <article class="menu-card ${state.selectedManageMenus.includes(item.id) ? "selected" : ""}">
           <div class="menu-card-head">
             <div class="menu-card-main">
@@ -2775,6 +3220,7 @@
             </div>
           </div>
           <div class="chips" aria-hidden="true">
+            ${!item.ingredients.length ? `<span class="badge">材料未確認（後日追加）${item.defaultAssignee ? `／発注先：${escapeHtml(assigneeById(item.defaultAssignee).label)}` : ""}</span>` : ""}
             ${item.ingredients.map(ing => {
               const assignee = ruleForIngredient(ing.name);
               const assigneeLabel = assigneeById(assignee).label;
@@ -2783,6 +3229,8 @@
             }).join("")}
           </div>
         </article>
+          `).join("")}
+        </section>
       `).join("");
       box.querySelectorAll("[data-toggle-menu]").forEach(btn => btn.addEventListener("click", () => {
         const card = btn.closest(".menu-card");
@@ -3039,7 +3487,22 @@
       return true;
     }
 
-    // 台数を優先して鍋の材料を計算する。人数からの換算は定員を確認できた料理だけで行う。
+    // 人数だけでは台数を決めず、1台の基準と予約席に応じた確認・相談を案内する。
+    function answerCourseCountQuestion(text) {
+      const match = normalize(text).match(/(-?\d+(?:\.\d+)?)(?:名|人)/);
+      if (!match) {
+        setAgentAnswer("コース1台の人数目安", `${COURSE_SERVING_GUIDE}。水炊き・すき焼き共通です。`);
+        return;
+      }
+      const guests = Number(match[1]);
+      if (!Number.isInteger(guests) || guests <= 0) {
+        setAgentAnswer("コースの台数計算", "人数は1以上の整数で入力してください。");
+        return;
+      }
+      setAgentAnswer(`${guests}人分のコース台数は要相談`, `${COURSE_SERVING_GUIDE}。\n${guests}人という人数だけでは台数は確定できません。\n\n${COURSE_SEATING_GUIDE}\n\n提供台数が決まったら、コース名と台数を指定すると、その台数分の材料を計算できます。`);
+    }
+
+    // 材料計算は明示された台数だけで行う。人数のみなら予約席の確認と相談を案内する。
     function answerCourseQuestion(text, courseName) {
       const menuItem = menuByName(courseName);
       if (!menuItem) {
@@ -3049,22 +3512,21 @@
       const normalizedText = normalize(text);
       const stoveMatch = normalizedText.match(/(-?\d+(?:\.\d+)?)台/);
       const guestMatch = normalizedText.match(/(-?\d+(?:\.\d+)?)(?:名|人)/);
-      const capacity = STOVE_COURSES[courseName]?.guestsPerStove;
       let multiplier;
       let calculation;
       if (stoveMatch) {
         multiplier = Number(stoveMatch[1]);
         calculation = `指定されたコンロ${multiplier}台分で計算します。`;
-      } else if (guestMatch && capacity) {
+      } else if (guestMatch) {
         const guests = Number(guestMatch[1]);
         if (!Number.isInteger(guests) || guests <= 0) {
           setAgentAnswer(`${courseName}の台数計算`, "人数は1以上の整数で入力してください。");
           return;
         }
-        multiplier = Math.ceil(guests / capacity);
-        calculation = `${guests}名なら、1台あたり約${capacity}人分までの目安でコンロ${multiplier}台です（端数は切り上げ）。実際の提供台数に合わせて調整してください。`;
+        setAgentAnswer(`${courseName} ${guests}名の提供台数は要相談`, `${COURSE_SERVING_GUIDE}。\n${guests}名という人数だけでは台数・材料量は確定できません。\n\n${COURSE_SEATING_GUIDE}\n\n提供台数が決まったら「${courseName}○台分」のように実際の台数を指定してください。`);
+        return;
       } else {
-        setAgentAnswer(`${courseName}の台数計算`, `${capacity ? `1台あたり約${capacity}人分までが目安です。` : "水炊きは人数から台数への自動換算を行いません。"}\nコンロの台数を指定してください。\n例：${courseName}2台分の材料は？`);
+        setAgentAnswer(`${courseName}の提供台数について`, `${COURSE_SERVING_GUIDE}。\n${COURSE_SEATING_GUIDE}\n\n材料を計算する場合は、予約席に合わせて決めたコンロの台数を指定してください。`);
         return;
       }
       if (!Number.isInteger(multiplier) || multiplier <= 0) {
@@ -3076,7 +3538,7 @@
         const assignee = assigneeById(ruleForIngredient(ingredient.name)).label;
         return `・${ingredient.name}: ${qty || "数量を確認"} / ${assignee}`;
       }).join("\n");
-      setAgentAnswer(`${courseName} コンロ${multiplier}台分`, `${calculation}\n登録材料はコンロ1台分を基準にしています。${capacity ? `\n1台あたり約${capacity}人分までが目安です。` : ""}\n\n${lines}\n\n発注画面の${courseName}を${multiplier}台に設定してください。`);
+      setAgentAnswer(`${courseName} コンロ${multiplier}台分`, `${calculation}\n${COURSE_SERVING_GUIDE}。登録材料はコンロ1台分を基準にしています。\n\n${lines}\n\n提供台数を確認のうえ、発注画面の${courseName}に指定の台数を入力してください。`);
     }
 
     // リーフの未使用在庫について、入力キーワードから仕込み倍率を案内する。
@@ -3084,9 +3546,9 @@
       const t = normalize(text);
       const hasWholeStock = t.includes("ある") || t.includes("あり") || t.includes("1個") || t.includes("一個");
       const multiplier = hasWholeStock ? 1 : 2;
-      setAgentAnswer("リーフの倍率判断", hasWholeStock
-        ? "メイン冷蔵庫以外に未使用がまるまる1個あるなら、リーフは1倍でよさそうです。\n発注画面でリーフの数量を1にしてください。"
-        : "未使用在庫がない、または在庫が少ない・未確認なら、安全策でリーフは2倍がよさそうです。\n発注画面でリーフの数量を2にしてください。");
+      setAgentAnswer("リーフ（サラダ）の倍率判断", hasWholeStock
+        ? "メイン冷蔵庫以外に未使用がまるまる1個あるなら、リーフ（サラダ）は1倍でよさそうです。\n発注画面でリーフ（サラダ）の数量を1にしてください。"
+        : "未使用在庫がない、または在庫が少ない・未確認なら、安全策でリーフ（サラダ）は2倍がよさそうです。\n発注画面でリーフ（サラダ）の数量を2にしてください。");
     }
 
     // 入力された卵在庫の表現に応じ、定めた発注目安の7kgまたは5kgを案内する。
@@ -3217,7 +3679,7 @@
     function answerTypedQuestion(text) {
       const raw = String(text || "").trim();
       if (!raw) {
-        setAgentAnswer("質問を入力してください", "例：水炊き2台分の材料は？\n例：すき焼き15名なら何台？\n例：レンコンが0.5kgあるけど足りる？\n例：月曜日の発注会社は？");
+        setAgentAnswer("質問を入力してください", "例：8人分だと何台？\n例：すき焼き12名なら何台？\n例：レンコンが0.5kgあるけど足りる？\n例：月曜日の発注会社は？");
         return;
       }
 
@@ -3231,6 +3693,11 @@
       const courseName = courseNameFromText(raw);
       if (courseName && (t.includes("予約") || t.includes("コース") || t.includes("人") || t.includes("名") || t.includes("台"))) {
         answerCourseQuestion(raw, courseName);
+        state.selectedDay = originalDay;
+        return;
+      }
+      if (!courseName && ((/(-?\d+(?:\.\d+)?)(?:名|人)/.test(t) && (/台|コンロ|コース|鍋|予約/.test(t) || /^(?:もし)?-?\d+(?:\.\d+)?(?:名|人)/.test(t))) || (/台|コンロ|コース|鍋/.test(t) && /何人|何名|最大/.test(t)))) {
+        answerCourseCountQuestion(raw);
         state.selectedDay = originalDay;
         return;
       }
@@ -3273,7 +3740,7 @@
       else if (t.includes("選択中") || t.includes("メニュー") || t.includes("材料")) answerAgentQuestion("selectedOrders");
       else if (t.includes("会社") || t.includes("業者") || t.includes("発注")) answerAgentQuestion("vendors");
       else {
-        setAgentAnswer("回答できる質問の例", "この相談機能は発注業務だけに回答します。\n\n例：水炊き2台分の材料は？\n例：すき焼き15名なら何台？\n例：レンコンが0.5kgあるけど足りる？\n例：月曜日の発注会社は？\n例：今日は2日分ある？\n例：共有データの使い方は？");
+        setAgentAnswer("回答できる質問の例", "この相談機能は発注業務だけに回答します。\n\n例：8人分だと何台？\n例：すき焼き12名なら何台？\n例：レンコンが0.5kgあるけど足りる？\n例：月曜日の発注会社は？\n例：今日は2日分ある？\n例：共有データの使い方は？");
       }
 
       state.selectedDay = originalDay;
@@ -3306,7 +3773,9 @@
           return;
         }
         const groups = visibleGroups();
-        setAgentAnswer("選択中メニューの発注内容", groups.length ? formatGroupLines(groups) : "選択中メニューで、この曜日に発注する項目はありません。");
+        const pendingNames = pendingMenuNames();
+        const pendingNotice = pendingNames.length ? `材料未確認：${pendingNames.join("・")}。メニュー管理から材料を追加してください。` : "";
+        setAgentAnswer("選択中メニューの発注内容", [groups.length ? formatGroupLines(groups) : pendingNotice ? "" : "選択中メニューで、この曜日に発注する項目はありません。", pendingNotice].filter(Boolean).join("\n\n"));
         return;
       }
 
@@ -3360,7 +3829,7 @@
 
     // 現在の画面に対応する下部ナビゲーションを選択表示にする。
     function renderNav() {
-      document.getElementById("toOrder").classList.toggle("active", state.activeScreen === "order");
+      document.getElementById("toOrder").classList.toggle("active", ["order", "bird"].includes(state.activeScreen));
       document.getElementById("toAgent").classList.toggle("active", state.activeScreen === "agent");
       document.getElementById("toManage").classList.toggle("active", state.activeScreen === "manage");
     }
@@ -3414,6 +3883,11 @@
 
     // 曜日選択を解除して日付を今日に戻し、ホーム画面を表示する。
     function goInitialOrderScreen() {
+      if (state.activeScreen === "bird") {
+        switchScreen("home");
+        render();
+        return;
+      }
       state.selectedDay = null;
       state.selectedDate = localDateIso(new Date());
       switchScreen("home");
@@ -3430,6 +3904,9 @@
       const pullingDownAtTop = window.scrollY <= 0 && currentY > pullStartY;
       if (pullingDownAtTop) event.preventDefault();
     }, { passive: false });
+
+    // 鳥発注の画面遷移と操作を登録する。
+    bindBirdOrderEvents();
 
     // 【操作の登録】ヘッダーを押すとホームへ戻す。
     document.getElementById("appHomeHeader").addEventListener("click", () => {
